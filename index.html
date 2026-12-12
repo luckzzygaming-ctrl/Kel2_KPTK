@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MekaLab AR | Belajar Mekatronika Interaktif</title>
+<meta name="description" content="Media pembelajaran mekatronika berbasis 3D dan WebAR: konveyor IoT dan robot pick and place.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#030814;--ink:#eaf2ff;--mut:#8ea3c4;--line:rgba(120,165,255,.2);--b1:#3b82f6;--b2:#38bdf8;--v:#8b7bff;--ok:#34d399}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;color:var(--ink);font:400 15px/1.65 'Manrope',system-ui,sans-serif;background:
+ radial-gradient(900px 500px at 85% -5%,rgba(59,130,246,.28),transparent 60%),
+ radial-gradient(700px 500px at 0% 20%,rgba(139,123,255,.14),transparent 60%),
+ radial-gradient(800px 600px at 50% 100%,rgba(56,189,248,.12),transparent 60%),var(--bg);min-height:100vh}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;background-image:radial-gradient(1px 1px at 20px 30px,#9cc4ff,transparent),radial-gradient(1px 1px at 120px 90px,#fff,transparent),radial-gradient(1.5px 1.5px at 200px 40px,#7fb0ff,transparent);background-size:240px 140px}
+a{color:inherit}
+h1,h2,h3,h4{margin:0;font-weight:600}
+.u{font-family:'Unbounded','Manrope',sans-serif;letter-spacing:.02em;text-transform:uppercase}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px;position:relative}
+:focus-visible{outline:2px solid var(--b2);outline-offset:3px}
+.panel{position:relative;border:1px solid var(--line);border-radius:24px;background:linear-gradient(155deg,rgba(60,100,200,.2),rgba(7,14,34,.72) 55%);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 20px 60px -30px rgba(0,0,0,.8)}
+.chip{display:inline-flex;align-items:center;gap:8px;font:600 11px 'Manrope';letter-spacing:.16em;text-transform:uppercase;color:var(--b2)}
+.chip:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--b2);box-shadow:0 0 10px var(--b2)}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:13px 22px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink);font:700 12px 'Manrope';letter-spacing:.1em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:.2s}
+.btn:hover{border-color:var(--b2);box-shadow:0 0 22px -4px rgba(56,189,248,.6)}
+.btn.pri{background:linear-gradient(135deg,#2563eb,#38bdf8);border-color:transparent;box-shadow:0 8px 30px -8px rgba(37,99,235,.9)}
+.btn.sm{padding:9px 16px;font-size:11px}
+
+/* NAV */
+.nav{position:sticky;top:12px;z-index:60;margin:12px auto 0;max-width:1180px;padding:0 20px}
+.nav .in{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 14px 10px 18px;border-radius:18px;border:1px solid var(--line);background:rgba(5,12,30,.72);backdrop-filter:blur(16px)}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:500 14px 'Unbounded';letter-spacing:.06em}
+.nav ul{display:flex;gap:26px;list-style:none;margin:0;padding:0}
+.nav ul a{font:600 11px 'Manrope';letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:#c7d6f0;padding:6px 0;border-bottom:2px solid transparent}
+.nav ul a:hover{color:#fff;border-color:var(--b2)}
+.burger{display:none;background:none;border:1px solid var(--line);color:#fff;border-radius:10px;width:40px;height:40px;cursor:pointer}
+
+/* HERO */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;margin-top:22px}
+.hero .l{padding:44px 40px;display:flex;flex-direction:column;justify-content:center;gap:22px;min-height:520px}
+.hero h1{font:600 clamp(34px,5.6vw,72px)/1.02 'Unbounded';text-transform:uppercase;background:linear-gradient(180deg,#fff,#8fb4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h1 span{display:block;font-weight:400;color:#9db6e0;background:none;-webkit-text-fill-color:#9db6e0}
+.hero p{margin:0;color:#a9bddb;max-width:440px;font-size:16px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.hero .r{overflow:hidden;min-height:420px;border-radius:40px 24px 24px 24px;background:radial-gradient(70% 60% at 60% 40%,rgba(56,130,255,.45),rgba(5,12,30,.9) 70%)}
+.hero .r svg{position:absolute;inset:0;width:100%;height:100%}
+.badge{position:absolute;left:18px;bottom:18px;padding:14px 18px;border-radius:16px;border:1px solid var(--line);background:rgba(3,8,20,.8);font:600 11px 'Manrope';letter-spacing:.12em;text-transform:uppercase;color:#c7d6f0;display:flex;gap:10px;align-items:center}
+.badge i{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.scroll{position:absolute;right:18px;bottom:18px;width:92px;height:92px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;text-decoration:none;font:600 8px 'Manrope';letter-spacing:.2em;text-align:center;color:#9db6e0;background:rgba(3,8,20,.7)}
+.scroll b{width:34px;height:34px;border:1px solid var(--b2);border-radius:50%;display:grid;place-items:center;color:var(--b2);font-size:14px}
+@keyframes fl{50%{transform:translateY(-8px)}}@keyframes dash{to{stroke-dashoffset:-40}}@keyframes pl{50%{opacity:.4}}
+.fl{animation:fl 5s ease-in-out infinite}.ds{stroke-dasharray:6 6;animation:dash 2s linear infinite}.pl{animation:pl 2.4s infinite}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr) 1.4fr;margin-top:18px;padding:10px 0}
+.stat{padding:22px 26px;border-right:1px solid var(--line);display:grid;gap:4px}
+.stat svg{width:22px;height:22px;stroke:var(--b2);fill:none;stroke-width:1.6}
+.stat strong{font:400 34px/1.1 'Unbounded'}
+.stat span{font:600 10px 'Manrope';letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.quote{padding:22px 28px;display:flex;flex-direction:column;justify-content:center;font-size:14px;color:#c7d6f0}
+.quote b{color:#fff}.quote small{color:var(--mut);margin-top:8px}
+
+/* SECTION HEAD */
+.sh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:64px 0 18px}
+.sh h2{font:500 15px 'Manrope';letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;gap:12px}
+.sh h2:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--b2);box-shadow:0 0 12px var(--b2)}
+.sub{color:var(--mut);margin:-8px 0 18px;max-width:640px}
+
+/* MODULE CARDS */
+.mods{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.mod{padding:22px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.mod .no{font:500 13px 'Manrope';color:var(--mut)}
+.mod h3{font:500 20px/1.2 'Unbounded';text-transform:uppercase}
+.mod p{margin:0;color:#a9bddb;font-size:13.5px;max-width:62%}
+.mod .art{position:absolute;right:-14px;top:34px;width:40%;height:120px;opacity:.9;pointer-events:none}
+.mod .top{min-height:170px;position:relative}
+.tags{display:flex;gap:8px;flex-wrap:wrap}.tags span{font-size:11px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:#c7d6f0}
+.check{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px}
+.check label{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:13.5px;cursor:pointer}
+.check input{accent-color:#3b82f6;width:17px;height:17px}
+.pbar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}.pbar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#2563eb,#38bdf8);box-shadow:0 0 12px #38bdf8;transition:width .5s}
+.pr{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:6px}
+.mod .btn{justify-content:space-between;margin-top:auto}
+
+/* BENTO */
+.bento{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.bento .panel{padding:24px}
+.bento h3{font:500 12px 'Manrope';letter-spacing:.16em;text-transform:uppercase;display:flex;gap:10px;align-items:center;margin-bottom:20px;color:#dbe7ff}
+.bento h3:before{content:"+";color:var(--b2);font-size:18px;line-height:1}
+.sk{display:grid;gap:14px}
+.sk div{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:13px;color:#c7d6f0}
+.sk .pbar{grid-column:1/-1}
+.tech{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tech div{border:1px solid var(--line);border-radius:14px;padding:14px 6px;text-align:center;background:rgba(255,255,255,.03);font-size:11.5px;color:#c7d6f0;display:grid;gap:8px;justify-items:center}
+.tech b{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font:500 11px 'Unbounded';background:linear-gradient(135deg,rgba(59,130,246,.45),rgba(139,123,255,.35));color:#fff}
+.phil{position:relative;height:280px}
+.phil svg{width:100%;height:100%}
+.phil span{position:absolute;font-size:12px;text-align:center;color:#c7d6f0;line-height:1.3}
+
+/* ALUR */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;counter-reset:n}
+.flow .panel{padding:24px;counter-increment:n}
+.flow .panel:before{content:"0" counter(n);font:400 30px 'Unbounded';color:var(--b2);display:block;margin-bottom:10px}
+.flow h3{font:600 14px 'Manrope';letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.flow p{margin:0;color:#a9bddb;font-size:13.5px}
+
+/* QUIZ */
+.quiz{display:grid;grid-template-columns:.8fr 1.2fr;gap:16px}
+.quiz .info{padding:28px;display:flex;flex-direction:column;gap:14px}
+.quiz .info h3{font:500 22px/1.2 'Unbounded';text-transform:uppercase}
+.quiz .info p{margin:0;color:#a9bddb}
+.sc{display:grid;gap:8px;margin-top:auto}
+.sc div{display:flex;justify-content:space-between;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:13px;background:rgba(255,255,255,.03)}
+.sc b{color:var(--b2)}
+.q{padding:28px;min-height:420px;display:flex;flex-direction:column;gap:16px}
+.qh{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.q h4{font:600 19px/1.4 'Manrope'}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink);font:500 14px 'Manrope';cursor:pointer;display:flex;gap:12px;align-items:center;transition:.15s}
+.opt:hover:not(:disabled){border-color:var(--b2);background:rgba(56,189,248,.08)}
+.opt i{font-style:normal;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.07);font-size:12px;font-weight:700;flex:none}
+.opt.ok{border-color:var(--ok);background:rgba(52,211,153,.12)}.opt.no{border-color:#f87171;background:rgba(248,113,113,.1)}
+.fb{min-height:48px;font-size:13.5px;color:#c7d6f0;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);display:none}
+.fb.on{display:block}
+.res{text-align:center;display:none;flex-direction:column;align-items:center;gap:14px;margin:auto}
+.res strong{font:400 56px 'Unbounded';background:linear-gradient(180deg,#fff,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* MARKER */
+.marker{display:grid;grid-template-columns:300px 1fr 1fr;gap:26px;padding:28px;align-items:center}
+.mcard{background:#fff;padding:16px;border-radius:16px;box-shadow:0 0 50px -10px rgba(56,189,248,.6)}.mcard img{display:block;width:100%;min-height:200px}
+.marker h3{font:500 20px 'Unbounded';text-transform:uppercase;margin-bottom:12px}
+.marker ul{margin:0 0 18px;padding-left:18px;color:#c7d6f0;font-size:14px}.marker li{margin:7px 0}
+
+/* FAQ */
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+details{border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03);margin-bottom:10px}
+summary{padding:16px 20px;cursor:pointer;font:600 14px 'Manrope';list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--b2);font-size:20px;line-height:1}details[open] summary:after{content:"–"}
+details p{margin:0;padding:0 20px 18px;color:#a9bddb;font-size:14px}
+
+/* CTA + FOOT */
+.cta2{display:grid;grid-template-columns:1.2fr 1fr;gap:26px;padding:34px;align-items:center;margin-top:64px;overflow:hidden}
+.cta2 h2{font:500 clamp(22px,3vw,32px)/1.2 'Unbounded';text-transform:uppercase;margin-bottom:12px}
+.cta2 p{color:#a9bddb;margin:0 0 20px;max-width:420px}
+.cta2 svg{width:100%;max-height:220px}
+footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:28px 0 40px;font-size:12px;color:var(--mut)}
+footer a{text-decoration:none;display:flex;gap:8px;align-items:center;letter-spacing:.12em;text-transform:uppercase}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;padding:12px 20px;border-radius:12px;background:#0b1a3a;border:1px solid var(--b2);z-index:90;transition:.3s;font-size:13px}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media(max-width:980px){
+ .hero{grid-template-columns:1fr}.hero .l{min-height:0;padding:32px 24px}.hero .r{min-height:380px}
+ .stats{grid-template-columns:1fr 1fr}.stat{border-bottom:1px solid var(--line)}.quote{grid-column:1/-1}
+ .mods,.bento,.flow{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}
+ .quiz,.faq,.cta2{grid-template-columns:1fr}
+ .marker{grid-template-columns:1fr}.mcard{max-width:300px;margin:0 auto}
+ .nav ul{display:none;position:absolute;top:70px;left:20px;right:20px;flex-direction:column;gap:6px;padding:16px 20px;border-radius:18px;border:1px solid var(--line);background:rgba(5,12,30,.96)}
+ .nav ul.open{display:flex}.nav ul a{display:block;padding:10px 0}.burger{display:block}.nav .btn.sm{display:none}
+}
+@media(max-width:520px){.flow{grid-template-columns:1fr}.mod .art{opacity:.5}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* === v5 visual upgrade === */
+#bgc{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+body:before{display:none}
+.nav,main,footer{position:relative;z-index:2}
+.nav{position:sticky}
+.prog{position:absolute;left:18px;right:18px;bottom:-1px;height:2px;border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#38bdf8,#8b7bff);box-shadow:0 0 10px #38bdf8}
+.nav .in{position:relative}
+.nav ul a.on{color:#fff;border-color:var(--b2)}
+.panel:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(90,160,255,.16),transparent 60%)}
+.panel:hover:after{opacity:1}
+.panel{transition:transform .35s,border-color .35s}
+.mod:hover,.flow .panel:hover{transform:translateY(-4px);border-color:rgba(120,185,255,.5)}
+.rv{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+.mv{animation:mv 6s linear infinite}
+@keyframes mv{0%{transform:translate(0,0);opacity:0}8%{opacity:1}92%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
+.mvs{animation:mv 4s linear infinite}
+.arm{animation:arm 6s ease-in-out infinite;transform-origin:center}
+@keyframes arm{50%{transform:translateY(5px)}}
+.spin{transform-box:fill-box;transform-origin:center;animation:sp 8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hero h1{filter:drop-shadow(0 0 30px rgba(80,140,255,.35))}
+.hero .l:before{content:"";position:absolute;left:-60px;bottom:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(56,189,248,.25),transparent 70%);pointer-events:none}
+.mod .top{min-height:200px}
+.mod .art{right:-6px;top:6px;width:62%;height:auto;max-height:170px}
+.mod p{max-width:46%}
+.mod h3{max-width:46%}
+.tags span{transition:.2s}.tags span:hover{border-color:var(--b2);color:#fff}
+.crystal{filter:drop-shadow(0 0 30px rgba(80,160,255,.55))}
+.share{display:flex;gap:10px;flex-wrap:wrap}
+.btn.wa{border-color:rgba(52,211,153,.5)}.btn.wa:hover{box-shadow:0 0 22px -4px rgba(52,211,153,.7);border-color:#34d399}
+.glowtxt{background:linear-gradient(90deg,#38bdf8,#8b7bff,#38bdf8);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gt 6s linear infinite}
+@keyframes gt{to{background-position:200% center}}
+@media(max-width:980px){.mod p,.mod h3{max-width:50%}.mod .art{width:54%}}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="bgc" aria-hidden="true"></canvas>
+
+<nav class="nav" aria-label="Navigasi utama"><div class="in">
+ <a class="logo" href="#atas"><svg width="30" height="30" viewBox="0 0 40 40" fill="none"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#8b7bff"/></linearGradient></defs><polygon points="20,3 35,11.5 35,28.5 20,37 5,28.5 5,11.5" stroke="url(#lg)" stroke-width="2.5"/><path d="M14 27V14l12 13V14" stroke="url(#lg)" stroke-width="2.5" stroke-linejoin="round"/></svg>MekaLab AR</a>
+ <ul id="menu"><li><a href="#modul">Modul</a></li><li><a href="#capaian">Capaian</a></li><li><a href="#kuis">Kuis</a></li><li><a href="#marker">Marker AR</a></li><li><a href="#bantuan">Bantuan</a></li></ul>
+ <a class="btn sm" href="#modul">Mulai belajar</a>
+ <button class="burger" id="bg" aria-label="Buka menu" aria-expanded="false">☰</button>
+ <div class="prog"><i id="pg"></i></div>
+</div></nav>
+
+<main class="wrap" id="atas">
+<!-- HERO -->
+<section class="hero">
+ <div class="panel l">
+  <span class="chip">Media pembelajaran 3D &amp; WebAR</span>
+  <h1>Belajar<span class="glowtxt">mekatronika</span></h1>
+  <p>Amati konveyor IoT dan robot pick &amp; place dalam 3D atau lewat kamera, lalu uji pemahamanmu dengan praktikum dan kuis.</p>
+  <div class="cta"><a class="btn pri" href="#modul">Mulai belajar <span>→</span></a><a class="btn" href="#marker">Unduh marker ⬇</a></div>
+ </div>
+ <div class="panel r">
+  <svg viewBox="0 0 520 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+ <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#cfe6ff"/><stop offset="1" stop-color="#4f6bff"/></linearGradient>
+ <radialGradient id="g2"><stop stop-color="#fff"/><stop offset=".25" stop-color="#7fe0ff"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+ <radialGradient id="g3" cx=".5" cy=".5"><stop stop-color="#3b82f6" stop-opacity=".55"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient>
+ <filter id="bl"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<ellipse cx="270" cy="360" rx="250" ry="120" fill="url(#g3)"/>
+<g fill="none" stroke="rgba(130,175,255,.16)"><path d="M249 160L-163 398"/><path d="M278 177L-134 415"/><path d="M308 194L-104 432"/><path d="M337 211L-75 449"/><path d="M367 228L-46 466"/><path d="M396 245L-16 483"/><path d="M426 262L13 500"/><path d="M455 279L43 517"/><path d="M484 296L72 534"/><path d="M514 313L102 551"/><path d="M543 330L131 568"/><path d="M573 347L161 585"/><path d="M602 364L190 602"/><path d="M632 381L219 619"/><path d="M249 160L661 398"/><path d="M219 177L632 415"/><path d="M190 194L602 432"/><path d="M161 211L573 449"/><path d="M131 228L543 466"/><path d="M102 245L514 483"/><path d="M72 262L484 500"/><path d="M43 279L455 517"/><path d="M13 296L426 534"/><path d="M-16 313L396 551"/><path d="M-46 330L367 568"/><path d="M-75 347L337 585"/><path d="M-104 364L308 602"/><path d="M-134 381L278 619"/><path d="M-163 398L249 636"/></g><g class="fl" style="animation-delay:-1s"><g ><polygon points="131.1,296.0 307.8,398.0 307.8,384.4 131.1,282.4" fill="rgba(59,130,246,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="366.7,364.0 307.8,398.0 307.8,384.4 366.7,350.4" fill="rgba(59,130,246,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="190.0,248.4 366.7,350.4 307.8,384.4 131.1,282.4" fill="rgba(59,130,246,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g><path d="M204.7 256.9L145.8 290.9" stroke="rgba(159,208,255,.25)"/><path d="M219.4 265.4L160.6 299.4" stroke="rgba(159,208,255,.25)"/><path d="M234.2 273.9L175.3 307.9" stroke="rgba(159,208,255,.25)"/><path d="M248.9 282.4L190.0 316.4" stroke="rgba(159,208,255,.25)"/><path d="M263.6 290.9L204.7 324.9" stroke="rgba(159,208,255,.25)"/><path d="M278.3 299.4L219.4 333.4" stroke="rgba(159,208,255,.25)"/><path d="M293.1 307.9L234.2 341.9" stroke="rgba(159,208,255,.25)"/><path d="M307.8 316.4L248.9 350.4" stroke="rgba(159,208,255,.25)"/><path d="M322.5 324.9L263.6 358.9" stroke="rgba(159,208,255,.25)"/><path d="M337.2 333.4L278.3 367.4" stroke="rgba(159,208,255,.25)"/><path d="M351.9 341.9L293.1 375.9" stroke="rgba(159,208,255,.25)"/><ellipse cx="195.9" cy="279.0" rx="6.1" ry="3.4" fill="rgba(0,0,0,.4)"/><ellipse cx="148.8" cy="306.2" rx="6.1" ry="3.4" fill="rgba(0,0,0,.4)"/><ellipse cx="349.0" cy="367.4" rx="6.1" ry="3.4" fill="rgba(0,0,0,.4)"/><ellipse cx="301.9" cy="394.6" rx="6.1" ry="3.4" fill="rgba(0,0,0,.4)"/></g><g class="mv" style="--dx:147px;--dy:85px"><g ><polygon points="160.6,279.0 187.1,294.3 187.1,263.7 160.6,248.4" fill="rgba(56,189,248,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="213.6,279.0 187.1,294.3 187.1,263.7 213.6,248.4" fill="rgba(56,189,248,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="187.1,233.1 213.6,248.4 187.1,263.7 160.6,248.4" fill="rgba(56,189,248,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g></g><g class="mv" style="--dx:147px;--dy:85px;animation-delay:-3s"><g ><polygon points="160.6,279.0 187.1,294.3 187.1,263.7 160.6,248.4" fill="rgba(139,123,255,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="213.6,279.0 187.1,294.3 187.1,263.7 213.6,248.4" fill="rgba(139,123,255,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="187.1,233.1 213.6,248.4 187.1,263.7 160.6,248.4" fill="rgba(139,123,255,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g></g><path d="M325 327V277" stroke="#9fd0ff" stroke-width="5" stroke-linecap="round"/><path d="M325 303L267 337" stroke="#7fe0ff" stroke-width="1.6" class="ds"/><circle cx="325" cy="273" r="5" fill="#7fe0ff" class="pl"/><g class="arm"><path d="M310.7 267.1L351.9 290.9" stroke="rgba(110,160,255,.45)" stroke-width="22" stroke-linecap="round" /><path d="M334.3 280.7L334.3 226.3" stroke="url(#g1)" stroke-width="30" stroke-linecap="round" /><path d="M334.3 226.3L287.2 202.5" stroke="url(#g1)" stroke-width="22" stroke-linecap="round" /><path d="M287.2 202.5L248.9 258.6" stroke="url(#g1)" stroke-width="16" stroke-linecap="round" /><path d="M248.9 258.6L248.9 279.0" stroke="url(#g1)" stroke-width="8" stroke-linecap="round" /><circle cx="334.3" cy="226.3" r="16" fill="#071329" stroke="#9fd0ff" stroke-width="2"/><circle cx="287.2" cy="202.5" r="13" fill="#071329" stroke="#9fd0ff" stroke-width="2"/><circle cx="248.9" cy="258.6" r="10" fill="#071329" stroke="#9fd0ff" stroke-width="2"/><circle cx="249" cy="282" r="26" fill="url(#g2)" class="pl"/><g transform="translate(249 282)"><circle r="40" fill="none" stroke="#7fe0ff" stroke-width="1.5" stroke-dasharray="4 8" class="spin"/></g></g><g class="fl" style="animation-delay:-2.5s"><rect x="24" y="52" width="170" height="112" rx="14" fill="rgba(6,16,44,.72)" stroke="#6ea0ff" stroke-opacity=".6"/>
+<text x="40" y="78" fill="#9fd0ff" font-size="10" letter-spacing="2" font-family="Manrope,sans-serif">DATA SENSOR</text>
+<path d="M40 138 66 112 90 124 118 90 146 104 176 74" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+<g fill="rgba(56,189,248,.35)"><rect x="40" y="146" width="14" height="6"/><rect x="60" y="143" width="14" height="9"/><rect x="80" y="140" width="14" height="12"/><rect x="100" y="146" width="14" height="6"/></g></g>
+<g class="fl" style="animation-delay:-4s"><rect x="372" y="64" width="124" height="66" rx="12" fill="rgba(6,16,44,.72)" stroke="#6ea0ff" stroke-opacity=".6"/>
+<circle cx="392" cy="86" r="5" fill="#34d399" class="pl"/><text x="404" y="90" fill="#dff0ff" font-size="11" font-weight="700" font-family="Manrope,sans-serif">ESP32 ONLINE</text>
+<text x="388" y="112" fill="#8ea3c4" font-size="10" font-family="Manrope,sans-serif">MQTT · 28 paket</text></g>
+<path d="M194 118 260 190M372 100 330 170" stroke="#6ea0ff" stroke-opacity=".5" class="ds" fill="none"/>
+<g stroke="#38bdf8" stroke-width="3" fill="none" opacity=".85"><path d="M24 36V20h18"/><path d="M496 36V20h-18"/></g>
+<g fill="#cfe6ff"><circle cx="90" cy="230" r="1.8" class="pl"/><circle cx="440" cy="250" r="2.2" class="pl" style="animation-delay:-1s"/><circle cx="300" cy="40" r="1.6" class="pl"/><circle cx="470" cy="330" r="1.6"/><circle cx="60" cy="330" r="1.8" class="pl" style="animation-delay:-.5s"/></g>
+</svg>
+  <div class="badge"><i></i>Gratis · Tanpa instalasi</div>
+  <a class="scroll" href="#modul" aria-label="Gulir ke modul"><span>GULIR<br><b>↓</b><br>JELAJAHI</span></a>
+ </div>
+</section>
+
+<!-- STATS -->
+<section class="panel stats" aria-label="Ringkasan">
+ <div class="stat"><svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg><strong>2</strong><span>Modul<br>simulasi</span></div>
+ <div class="stat"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg><strong>2</strong><span>Mode<br>3D &amp; kamera AR</span></div>
+ <div class="stat"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M4 12v7h14"/></svg><strong>6</strong><span>Soal<br>kuis cepat</span></div>
+ <div class="stat"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><strong id="tot">0%</strong><span>Progres<br>belajarmu</span></div>
+ <div class="quote"><span>“Saya melihat, saya ingat. Saya mencoba, <b>saya paham.</b>”</span><small>— Prinsip belajar aktif</small></div>
+</section>
+
+<!-- MODUL -->
+<div class="sh"><h2>Modul pembelajaran</h2><a class="btn sm" href="#kuis">Ke kuis →</a></div>
+<section class="mods" id="modul">
+ <article class="panel mod" data-id="konveyor">
+  <div class="top"><span class="no">01</span><h3>Konveyor<br>IoT</h3><p>Sensor fotolistrik, silinder pneumatik, ESP32, dan data ke cloud.</p>
+   <svg class="art" viewBox="0 0 240 150" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#cfe6ff"/><stop offset="1" stop-color="#4f6bff"/></linearGradient><radialGradient id="g2"><stop stop-color="#fff"/><stop offset=".3" stop-color="#7fe0ff"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs><g ><polygon points="31.9,92.0 127.2,147.0 127.2,138.2 31.9,83.2" fill="rgba(59,130,246,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="165.3,125.0 127.2,147.0 127.2,138.2 165.3,116.2" fill="rgba(59,130,246,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="70.0,61.2 165.3,116.2 127.2,138.2 31.9,83.2" fill="rgba(59,130,246,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g><path d="M79.5 66.7L41.4 88.7" stroke="rgba(159,208,255,.25)"/><path d="M89.1 72.2L50.9 94.2" stroke="rgba(159,208,255,.25)"/><path d="M98.6 77.7L60.5 99.7" stroke="rgba(159,208,255,.25)"/><path d="M108.1 83.2L70.0 105.2" stroke="rgba(159,208,255,.25)"/><path d="M117.6 88.7L79.5 110.7" stroke="rgba(159,208,255,.25)"/><path d="M127.2 94.2L89.1 116.2" stroke="rgba(159,208,255,.25)"/><path d="M136.7 99.7L98.6 121.7" stroke="rgba(159,208,255,.25)"/><path d="M146.2 105.2L108.1 127.2" stroke="rgba(159,208,255,.25)"/><path d="M155.7 110.7L117.6 132.7" stroke="rgba(159,208,255,.25)"/><ellipse cx="73.8" cy="81.0" rx="4.0" ry="2.2" fill="rgba(0,0,0,.4)"/><ellipse cx="43.3" cy="98.6" rx="4.0" ry="2.2" fill="rgba(0,0,0,.4)"/><ellipse cx="153.8" cy="127.2" rx="4.0" ry="2.2" fill="rgba(0,0,0,.4)"/><ellipse cx="123.3" cy="144.8" rx="4.0" ry="2.2" fill="rgba(0,0,0,.4)"/><g class="mvs" style="--dx:76px;--dy:44px"><g ><polygon points="49.0,79.9 66.2,89.8 66.2,70.0 49.0,60.1" fill="rgba(56,189,248,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="83.3,79.9 66.2,89.8 66.2,70.0 83.3,60.1" fill="rgba(56,189,248,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="66.2,50.2 83.3,60.1 66.2,70.0 49.0,60.1" fill="rgba(56,189,248,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g></g><path d="M139 101V67" stroke="#9fd0ff" stroke-width="4" stroke-linecap="round"/><path d="M139 83L100 105" stroke="#7fe0ff" stroke-width="1.4" class="ds"/><g class="fl"><rect x="150" y="6" width="78" height="46" rx="8" fill="rgba(6,16,44,.75)" stroke="#6ea0ff" stroke-opacity=".6"/><path d="M160 40 174 28 186 34 200 18 218 24" fill="none" stroke="#38bdf8" stroke-width="2"/></g></svg></div>
+  <div class="tags"><span>Sensor</span><span>Pneumatik</span><span>IoT</span></div>
+  <ul class="check">
+   <li><label><input type="checkbox"> Baca materi</label></li><li><label><input type="checkbox"> Amati model 3D / AR</label></li><li><label><input type="checkbox"> Selesaikan praktikum</label></li><li><label><input type="checkbox"> Kerjakan kuis</label></li>
+  </ul>
+  <div><div class="pr"><span>Progres</span><span class="p">0%</span></div><div class="pbar"><i></i></div></div>
+  <a class="btn pri" href="konveyor.html" data-visit>Buka modul <span>→</span></a>
+ </article>
+ <article class="panel mod" data-id="robot">
+  <div class="top"><span class="no">02</span><h3>Robot<br>Pick &amp; Place</h3><p>Gerak sendi lengan robot, urutan program, dan keselamatan kerja.</p>
+   <svg class="art" viewBox="0 0 240 150" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#cfe6ff"/><stop offset="1" stop-color="#4f6bff"/></linearGradient><radialGradient id="g2"><stop stop-color="#fff"/><stop offset=".3" stop-color="#7fe0ff"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs><g ><polygon points="49.0,84.0 110.0,119.2 110.0,112.6 49.0,77.4" fill="rgba(59,130,246,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="171.0,84.0 110.0,119.2 110.0,112.6 171.0,77.4" fill="rgba(59,130,246,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="110.0,42.2 171.0,77.4 110.0,112.6 49.0,77.4" fill="rgba(59,130,246,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g><g ><polygon points="113.8,110.4 129.1,119.2 129.1,101.6 113.8,92.8" fill="rgba(139,123,255,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="144.3,110.4 129.1,119.2 129.1,101.6 144.3,92.8" fill="rgba(139,123,255,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="129.1,84.0 144.3,92.8 129.1,101.6 113.8,92.8" fill="rgba(139,123,255,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g><g class="arm"><path d="M110.0 77.4L110.0 48.8" stroke="url(#g1)" stroke-width="16" stroke-linecap="round" /><path d="M110.0 48.8L146.2 43.3" stroke="url(#g1)" stroke-width="12" stroke-linecap="round" /><path d="M146.2 43.3L132.9 79.6" stroke="url(#g1)" stroke-width="9" stroke-linecap="round" /><circle cx="110.0" cy="48.8" r="9" fill="#071329" stroke="#9fd0ff" stroke-width="2"/><circle cx="146.2" cy="43.3" r="7" fill="#071329" stroke="#9fd0ff" stroke-width="2"/><circle cx="133" cy="84" r="14" fill="url(#g2)" class="pl"/></g></svg></div>
+  <div class="tags"><span>Robotika</span><span>Kinematika</span><span>K3</span></div>
+  <ul class="check">
+   <li><label><input type="checkbox"> Baca materi</label></li><li><label><input type="checkbox"> Amati model 3D / AR</label></li><li><label><input type="checkbox"> Selesaikan praktikum</label></li><li><label><input type="checkbox"> Kerjakan kuis</label></li>
+  </ul>
+  <div><div class="pr"><span>Progres</span><span class="p">0%</span></div><div class="pbar"><i></i></div></div>
+  <a class="btn pri" href="robot.html" data-visit>Buka modul <span>→</span></a>
+ </article>
+ <article class="panel mod">
+  <div class="top"><span class="no">03</span><h3>Kamera<br>AR</h3><p>Munculkan model 3D di atas meja nyata. Konveyor: kartu QR. Robot: marker Hiro.</p>
+   <svg class="art" viewBox="0 0 240 150" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#cfe6ff"/><stop offset="1" stop-color="#4f6bff"/></linearGradient><radialGradient id="g2"><stop stop-color="#fff"/><stop offset=".3" stop-color="#7fe0ff"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs><g class="fl"><rect x="86" y="6" width="70" height="112" rx="12" fill="rgba(6,16,44,.8)" stroke="#6ea0ff" stroke-opacity=".7"/><g stroke="#38bdf8" stroke-width="2.5" fill="none"><path d="M98 26V18h10M144 26V18h-10M98 94v8h10M144 94v8h-10"/></g><g ><polygon points="96.8,60.0 121.0,74.0 121.0,46.0 96.8,32.0" fill="rgba(56,189,248,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="145.2,60.0 121.0,74.0 121.0,46.0 145.2,32.0" fill="rgba(56,189,248,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="121.0,18.0 145.2,32.0 121.0,46.0 96.8,32.0" fill="rgba(56,189,248,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g><rect x="104" y="96" width="34" height="3" rx="1.5" fill="#7fe0ff" class="pl"/></g></svg></div>
+  <div class="tags"><span>WebAR</span><span>QR</span><span>Hiro</span></div>
+  <ul class="check" style="color:#a9bddb;font-size:13.5px;gap:8px;margin-top:8px"><li>① Unduh kartu/marker dari modul</li><li>② Tekan Scan AR / Kamera AR</li><li>③ Arahkan kamera ke kartunya</li></ul>
+  <a class="btn" href="#marker">Lihat marker <span>→</span></a>
+ </article>
+</section>
+
+<!-- CAPAIAN / BENTO -->
+<div class="sh" id="capaian"><h2>Capaian &amp; cara belajar</h2></div>
+<section class="bento">
+ <div class="panel"><h3>Capaian belajarmu</h3>
+  <div class="sk" id="sk">
+   <div><span>Membaca materi</span><span>0%</span><span class="pbar"><i></i></span></div>
+   <div><span>Mengamati 3D / AR</span><span>0%</span><span class="pbar"><i></i></span></div>
+   <div><span>Praktikum</span><span>0%</span><span class="pbar"><i></i></span></div>
+   <div><span>Kuis</span><span>0%</span><span class="pbar"><i></i></span></div>
+  </div>
+  <button class="btn sm" id="rst" style="margin-top:22px">Atur ulang progres</button>
+ </div>
+ <div class="panel"><h3>Teknologi &amp; topik</h3>
+  <div class="tech">
+   <div><b>3D</b>Three.js</div><div><b>AR</b>AR.js</div><div><b>ESP</b>ESP32</div>
+   <div><b>MQ</b>MQTT</div><div><b>PLC</b>Kendali</div><div><b>PN</b>Pneumatik</div>
+   <div><b>SN</b>Sensor</div><div><b>IK</b>Kinematika</div><div><b>K3</b>Interlock</div>
+  </div>
+ </div>
+ <div class="panel"><h3>Filosofi belajar</h3>
+  <div class="phil">
+   <svg viewBox="0 0 300 280" aria-hidden="true"><defs><linearGradient id="cb" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38bdf8" stop-opacity=".6"/><stop offset="1" stop-color="#8b7bff" stop-opacity=".35"/></linearGradient></defs>
+    <g class="fl" stroke="#9fd0ff" stroke-width="1.5" stroke-linejoin="round"><path d="M150 70 215 105v70l-65 35-65-35v-70z" fill="url(#cb)"/><path d="M85 105l65 35 65-35M150 140v70" fill="none"/><path d="M150 70 215 105 150 140 85 105z" fill="rgba(255,255,255,.12)"/></g>
+    <g fill="none" stroke="rgba(150,190,255,.25)"><circle cx="150" cy="140" r="115" stroke-dasharray="3 6"/></g></svg>
+   <span style="left:50%;top:0;transform:translateX(-50%)">Lihat<br>langsung</span>
+   <span style="right:0;top:48%">Coba<br>sendiri</span>
+   <span style="left:50%;bottom:0;transform:translateX(-50%)">Pahami<br>konsep</span>
+   <span style="left:0;top:48%">Uji<br>diri</span>
+  </div>
+ </div>
+</section>
+
+<!-- ALUR -->
+<div class="sh"><h2>Alur belajar</h2></div>
+<section class="flow">
+ <div class="panel"><h3>Baca materi</h3><p>Pahami fungsi tiap komponen dari tab Materi di dalam modul.</p></div>
+ <div class="panel"><h3>Amati 3D / AR</h3><p>Putar model, ketuk komponen untuk melihat detail dan fungsinya.</p></div>
+ <div class="panel"><h3>Praktikum</h3><p>Ikuti lembar kerja, jalankan simulasi, dan catat hasilnya.</p></div>
+ <div class="panel"><h3>Kuis</h3><p>Jawab kuis cepat di bawah dan lihat penjelasan tiap jawaban.</p></div>
+</section>
+
+<!-- KUIS -->
+<div class="sh" id="kuis"><h2>Kuis cepat</h2></div>
+<section class="quiz">
+ <div class="panel info">
+  <span class="chip">Uji pemahaman</span>
+  <h3>6 soal, 2 modul</h3>
+  <p>Tiga soal untuk tiap modul. Setiap jawaban langsung disertai penjelasan. Nilai terbaikmu tersimpan di browser ini dan otomatis mencentang langkah kuis.</p>
+  <div class="sc"><div><span>Konveyor IoT</span><b id="s-konveyor">Belum dikerjakan</b></div><div><span>Robot Pick &amp; Place</span><b id="s-robot">Belum dikerjakan</b></div></div>
+ </div>
+ <div class="panel q" id="q" aria-live="polite">
+  <div id="qbody"></div>
+  <div class="res" id="res"><span class="chip">Selesai</span><strong id="rs">0/6</strong><p id="rm" style="margin:0;color:#a9bddb"></p><button class="btn pri" id="again">Ulangi kuis</button></div>
+ </div>
+</section>
+
+<!-- MARKER -->
+<div class="sh" id="marker"><h2>Marker untuk kamera AR</h2></div>
+<section class="panel marker">
+ <div class="mcard"><img id="mk" crossorigin="anonymous" alt="Marker Hiro" src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/data/images/hiro.png"></div>
+ <div><h3>Marker Hiro (modul Robot)</h3><ul><li>Cetak, atau tampilkan di layar lain (bukan di layar yang kameranya dipakai).</li><li>Seluruh kotak hitam terlihat, dengan tepi putih di sekelilingnya.</li><li>Cahaya cukup, tanpa pantulan.</li></ul><button class="btn pri" id="dl">Unduh marker PNG ⬇</button></div>
+ <div><h3>Cara memakai</h3><ul><li><b>Robot:</b> pakai marker Hiro di samping, tekan <b>Kamera AR</b>. <b>Konveyor:</b> unduh <b>kartu QR</b> dari tombol kartu di dalam modul, lalu tekan <b>Scan AR</b>.</li><li>Buka lewat <b>HTTPS</b> dan izinkan kamera.</li><li>Arahkan kamera ke kartu dan tahan diam sekitar 1 detik, dengan ukuran sekitar seperempat lebar layar.</li></ul><a class="btn" href="#modul">Pilih modul →</a></div>
+</section>
+
+<!-- BANTUAN -->
+<div class="sh" id="bantuan"><h2>Bantuan &amp; glosarium</h2></div>
+<section class="faq">
+ <div>
+  <details><summary>Model tidak muncul saat kamera aktif</summary><p>Modul konveyor membaca kartu QR miliknya, dan pembacaan otomatis hanya jalan di browser yang mendukungnya (umumnya Chrome Android). Di browser lain, tekan tombol scan secara manual. Untuk modul robot, pastikan marker Hiro terlihat utuh dengan tepi putih, cukup terang, dan tidak terpantul. Tahan diam sekitar satu detik. Marker lama atau buatan sendiri tidak akan terbaca, gunakan marker Hiro dari halaman ini.</p></details>
+  <details><summary>Kamera tidak menyala</summary><p>Kamera hanya bisa dipakai lewat HTTPS atau localhost, dan butuh izin dari browser. Periksa ikon kamera di bilah alamat dan pilih Izinkan.</p></details>
+  <details><summary>Bisa belajar tanpa kamera?</summary><p>Bisa. Mode <b>3D Studio</b> di tiap modul menampilkan model yang sama dan bisa diputar dengan jari atau mouse.</p></details>
+  <details><summary>Progres saya hilang</summary><p>Progres disimpan di browser perangkat ini. Menghapus data situs atau memakai jendela pribadi akan menghapusnya.</p></details>
+ </div>
+ <div>
+  <details><summary>Sensor fotolistrik</summary><p>Mendeteksi benda lewat berkas cahaya. Saat berkas terputus, sensor mengirim sinyal ke pengendali.</p></details>
+  <details><summary>Silinder pneumatik</summary><p>Aktuator yang menggerakkan piston memakai udara bertekanan, misalnya untuk mendorong paket.</p></details>
+  <details><summary>ESP32 &amp; MQTT</summary><p>ESP32 adalah mikrokontroler ber-Wi-Fi yang membaca sensor. MQTT adalah protokol ringan untuk mengirim datanya ke cloud.</p></details>
+  <details><summary>Inverse kinematics &amp; interlock</summary><p>Inverse kinematics menghitung sudut sendi agar ujung lengan mencapai titik target. Interlock menghentikan mesin saat kondisi berbahaya.</p></details>
+ </div>
+</section>
+
+<!-- CTA -->
+<section class="panel cta2">
+ <div><h2>Siap belajar<br>sesuatu yang baru?</h2><p>Mulai dari modul mana pun. Bagikan tautan ini ke teman sekelasmu agar bisa belajar bersama.</p><div class="cta"><a class="btn pri" href="#modul">Mulai sekarang →</a><button class="btn" id="share">Salin tautan</button><a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">Bagikan ke WhatsApp</a></div></div>
+ <svg class="crystal" viewBox="0 0 300 220" aria-hidden="true"><defs><linearGradient id="c1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e8f4ff" stop-opacity=".9"/><stop offset=".5" stop-color="#5aa0ff" stop-opacity=".55"/><stop offset="1" stop-color="#4b3fd8" stop-opacity=".5"/></linearGradient></defs>
+<g class="fl" stroke="#d6ecff" stroke-width="1.2" stroke-linejoin="round"><polygon points="150,12 232,70 206,190 150,208 94,190 68,70" fill="url(#c1)"/><polygon points="150,12 232,70 150,96 68,70" fill="rgba(255,255,255,.35)"/><polygon points="68,70 150,96 94,190" fill="rgba(90,160,255,.35)"/><polygon points="232,70 150,96 206,190" fill="rgba(120,100,255,.35)"/><polygon points="150,96 206,190 150,208 94,190" fill="rgba(60,120,255,.4)"/><path d="M150 12V96M150 96V208" fill="none" opacity=".6"/></g>
+<g fill="#cfe6ff"><circle cx="30" cy="50" r="2" class="pl"/><circle cx="272" cy="150" r="2.6" class="pl" style="animation-delay:-1s"/><circle cx="260" cy="30" r="1.6" class="pl"/><circle cx="46" cy="170" r="1.8" class="pl"/></g></svg>
+</section>
+
+<footer><span>© 2026 MekaLab AR · Media pembelajaran mekatronika</span><a href="#atas">↑ Kembali ke atas</a><span>Belajar hari ini, siap kerja esok.</span></footer>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $=(s,r=document)=>[...r.querySelectorAll(s)];
+const S={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)};
+const IDS=['konveyor','robot'];
+const state={};
+function load(){IDS.forEach(id=>{const st=S.get('mekalab:'+id)||[false,false,false,false];if(S.get('mekalab:'+id+':visited'))st[1]=true;state[id]=st})}
+function draw(){
+ $('.mod[data-id]').forEach(m=>{const st=state[m.dataset.id];$('input',m).forEach((b,i)=>b.checked=!!st[i]);const n=st.filter(Boolean).length;$('.p',m)[0].textContent=n*25+'%';$('.pbar i',m)[0].style.width=n*25+'%'});
+ const rows=$('#sk>div');let sum=0;
+ for(let i=0;i<4;i++){const v=IDS.filter(id=>state[id][i]).length/IDS.length*100;sum+=v;rows[i].children[1].textContent=Math.round(v)+'%';rows[i].children[2].firstElementChild.style.width=v+'%'}
+ document.getElementById('tot').textContent=Math.round(sum/4)+'%';
+}
+load();
+$('.mod[data-id]').forEach(m=>{const id=m.dataset.id;
+ $('input',m).forEach((b,i)=>b.addEventListener('change',()=>{state[id][i]=b.checked;S.set('mekalab:'+id,state[id]);draw()}));
+ $('[data-visit]',m)[0].addEventListener('click',()=>{S.set('mekalab:'+id+':visited',true);state[id][1]=true;S.set('mekalab:'+id,state[id])});
+});
+document.getElementById('rst').addEventListener('click',()=>{if(!confirm('Hapus semua progres belajar di perangkat ini?'))return;IDS.forEach(id=>{S.del('mekalab:'+id);S.del('mekalab:'+id+':visited');S.del('mekalab:'+id+':score');state[id]=[false,false,false,false]});draw();showScores();toast('Progres diatur ulang')});
+
+/* KUIS */
+const Q=[
+ {m:'konveyor',q:'Bagaimana sensor fotolistrik mendeteksi paket di konveyor?',o:['Mengukur suhu paket','Berkas cahaya terputus oleh paket','Menimbang paket','Membaca medan magnet'],a:1,e:'Paket yang lewat memutus berkas cahaya, lalu sensor mengirim sinyal ke pengendali.'},
+ {m:'konveyor',q:'Silinder pneumatik digerakkan oleh…',o:['Udara bertekanan','Arus bolak-balik','Pegas saja','Sinar laser'],a:0,e:'Udara bertekanan masuk ke silinder dan mendorong piston.'},
+ {m:'konveyor',q:'Apa peran ESP32 pada sistem IoT konveyor?',o:['Menggerakkan piston langsung','Memutar motor konveyor','Membaca sensor dan mengirim data lewat Wi-Fi','Menyimpan semua data selamanya'],a:2,e:'ESP32 membaca sensor lalu mengirim datanya ke cloud, misalnya lewat MQTT.'},
+ {m:'robot',q:'Inverse kinematics dipakai untuk…',o:['Menghitung sudut sendi agar ujung lengan mencapai titik target','Mengukur suhu motor','Mengatur warna benda kerja','Menghitung biaya listrik'],a:0,e:'Dari posisi target, dihitung sudut tiap sendi yang dibutuhkan.'},
+ {m:'robot',q:'Fungsi interlock pada sistem otomatis adalah…',o:['Mempercepat produksi','Menghentikan mesin saat kondisi berbahaya','Mengganti operator','Menghemat kabel'],a:1,e:'Interlock mencegah mesin berjalan saat ada kondisi tidak aman, misalnya tekanan udara turun.'},
+ {m:'robot',q:'Urutan pick & place yang benar adalah…',o:['Lepas → angkat → ambil → mendekat','Ambil → mendekat → lepas → angkat','Mendekat → ambil → angkat → pindah → lepas','Pindah → mendekat → lepas → ambil'],a:2,e:'Robot mendekat, menutup gripper, mengangkat, memindahkan, lalu melepas benda.'}
+];
+let qi=0,score={konveyor:0,robot:0},locked=false;
+const qb=document.getElementById('qbody'),res=document.getElementById('res');
+function showScores(){IDS.forEach(id=>{const v=S.get('mekalab:'+id+':score');document.getElementById('s-'+id).textContent=v==null?'Belum dikerjakan':v+'/3'})}
+function render(){
+ res.style.display='none';qb.style.display='block';locked=false;const x=Q[qi];
+ qb.innerHTML='<div class="qh" style="margin-bottom:14px"><span>Soal '+(qi+1)+' dari '+Q.length+'</span><span>'+(x.m==='konveyor'?'Konveyor IoT':'Robot Pick & Place')+'</span></div><div class="pbar" style="margin-bottom:20px"><i style="width:'+(qi/Q.length*100)+'%"></i></div><h4>'+x.q+'</h4><div class="opts" style="margin-top:16px">'+x.o.map((t,i)=>'<button class="opt" data-i="'+i+'"><i>'+'ABCD'[i]+'</i>'+t+'</button>').join('')+'</div><div class="fb" id="fb" style="margin-top:14px"></div><div style="margin-top:16px"><button class="btn pri sm" id="nx" style="display:none">'+(qi===Q.length-1?'Lihat hasil':'Soal berikutnya')+' →</button></div>';
+ $('.opt',qb).forEach(b=>b.addEventListener('click',()=>pick(b)));
+ document.getElementById('nx').addEventListener('click',()=>{if(qi===Q.length-1)finish();else{qi++;render()}});
+}
+function pick(b){
+ if(locked)return;locked=true;const x=Q[qi],i=+b.dataset.i,ok=i===x.a;
+ if(ok)score[x.m]++;
+ $('.opt',qb).forEach((o,k)=>{o.disabled=true;if(k===x.a)o.classList.add('ok');else if(o===b)o.classList.add('no')});
+ const fb=document.getElementById('fb');fb.classList.add('on');fb.innerHTML=(ok?'<b style="color:#34d399">Benar.</b> ':'<b style="color:#f87171">Belum tepat.</b> ')+x.e;
+ document.getElementById('nx').style.display='inline-flex';
+}
+function finish(){
+ IDS.forEach(id=>{const prev=S.get('mekalab:'+id+':score');if(prev==null||score[id]>prev)S.set('mekalab:'+id+':score',score[id]);
+  if(score[id]>=2){state[id][3]=true;S.set('mekalab:'+id,state[id])}});
+ const t=score.konveyor+score.robot;qb.style.display='none';res.style.display='flex';
+ document.getElementById('rs').textContent=t+'/6';
+ document.getElementById('rm').textContent=t===6?'Sempurna! Kamu menguasai kedua modul.':t>=4?'Bagus! Ulangi materi yang masih keliru.':'Ayo pelajari lagi modulnya, lalu coba kuis ini kembali.';
+ draw();showScores();
+}
+document.getElementById('again').addEventListener('click',()=>{qi=0;score={konveyor:0,robot:0};render()});
+showScores();draw();render();
+
+/* NAV, marker, share */
+const menu=document.getElementById('menu'),bg=document.getElementById('bg');
+bg.addEventListener('click',()=>{const o=menu.classList.toggle('open');bg.setAttribute('aria-expanded',o)});
+menu.addEventListener('click',e=>{if(e.target.tagName==='A'){menu.classList.remove('open');bg.setAttribute('aria-expanded','false')}});
+document.getElementById('dl').addEventListener('click',()=>{
+ const img=document.getElementById('mk');
+ if(!img.complete||!img.naturalWidth){toast('Marker belum termuat, periksa koneksi internet');return}
+ const c=document.createElement('canvas');c.width=c.height=1000;const x=c.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,1000,1000);x.drawImage(img,100,100,800,800);
+ const a=document.createElement('a');a.download='marker-hiro.png';a.href=c.toDataURL('image/png');a.click();toast('Marker diunduh');
+});
+document.getElementById('share').addEventListener('click',async()=>{
+ const u=location.href.split('#')[0];
+ try{await navigator.clipboard.writeText(u);toast('Tautan disalin')}catch(e){prompt('Salin tautan:',u)}
+});
+
+/* === v5 efek visual === */
+(function(){
+ const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ // latar bintang
+ const cv=document.getElementById('bgc'),cx=cv.getContext('2d');let W,H,pts=[];
+ function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;pts=Array.from({length:Math.min(110,Math.round(W*H/14000))},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+.3,v:Math.random()*.15+.03,p:Math.random()*6}))}
+ function frame(t){cx.clearRect(0,0,W,H);for(const p of pts){const a=.35+.5*Math.sin(t/1000*p.v*6+p.p);cx.fillStyle='rgba(170,205,255,'+a.toFixed(2)+')';cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.3);cx.fill();if(!reduce){p.y-=p.v;if(p.y<-4){p.y=H+4;p.x=Math.random()*W}}}
+  if(!reduce)requestAnimationFrame(frame)}
+ size();addEventListener('resize',size);requestAnimationFrame(frame);
+ // sorot kursor pada panel
+ document.addEventListener('pointermove',e=>{const p=e.target.closest&&e.target.closest('.panel');if(!p)return;const r=p.getBoundingClientRect();p.style.setProperty('--mx',(e.clientX-r.left)+'px');p.style.setProperty('--my',(e.clientY-r.top)+'px')});
+ // muncul saat digulir
+ const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target)}}),{threshold:.12});
+ $('.sh,.mods>.panel,.bento>.panel,.flow>.panel,.quiz>.panel,.marker,.faq details,.cta2,.stats').forEach((el,i)=>{el.classList.add('rv');el.style.transitionDelay=(i%3)*90+'ms';io.observe(el)});
+ // hitung naik pada statistik
+ $('.stat strong').forEach(el=>{if(el.id)return;const to=+el.textContent;if(reduce)return;el.textContent='0';const so=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;so.disconnect();const t0=performance.now();(function f(n){const k=Math.min(1,(n-t0)/900);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)});so.observe(el)});
+ // progres gulir + menu aktif
+ const pg=document.getElementById('pg'),links=$('#menu a');
+ function sc(){const h=document.documentElement;pg.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight||1)*100)+'%'}
+ addEventListener('scroll',sc,{passive:true});sc();
+ const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+ const so2=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id))}),{rootMargin:'-40% 0px -55% 0px'});
+ secs.forEach(x=>x&&so2.observe(x));
+ // WhatsApp
+ const u=location.href.split('#')[0];document.getElementById('wa').href='https://wa.me/?text='+encodeURIComponent('Ayo belajar mekatronika interaktif (3D & AR) di sini: '+u);
+})();
+</script>
+</body>
+</html>

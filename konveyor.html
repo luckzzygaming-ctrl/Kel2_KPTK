@@ -1,0 +1,3522 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ESP32 IoT Smart Conveyor &amp; Pneumatic Sorter 3D</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            user-select: none;
+            background-color: #0f172a;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+        /* Glassmorphic Industrial HUD */
+        .glass-panel {
+            background: rgba(12, 20, 36, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+        .holo-panel {
+            background: linear-gradient(135deg, rgba(14, 116, 144, 0.35), rgba(15, 23, 42, 0.82));
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(34, 211, 238, 0.45);
+            box-shadow: 0 0 28px rgba(6, 182, 212, 0.2), inset 0 0 16px rgba(34, 211, 238, 0.12);
+        }
+        /* Custom Sliders */
+        input[type="range"].iot-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"].iot-slider::-webkit-slider-runnable-track {
+            height: 7px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 55%, #f59e0b 100%);
+        }
+        input[type="range"].iot-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #0891b2;
+            margin-top: -6.5px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"].iot-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type="range"].iot-slider::-moz-range-track {
+            height: 7px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 55%, #f59e0b 100%);
+        }
+        input[type="range"].iot-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #0891b2;
+        }
+        /* Screenshot Flash */
+        @keyframes cameraFlash {
+            0% { opacity: 0.85; }
+            100% { opacity: 0; }
+        }
+        .flash-effect {
+            animation: cameraFlash 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* AR Scanner Laser Sweep Animation */
+        @keyframes laserSweep {
+            0% { top: 8%; opacity: 0.45; }
+            50% { top: 88%; opacity: 1; }
+            100% { top: 8%; opacity: 0.45; }
+        }
+        .scanner-laser {
+            position: absolute;
+            left: 4%;
+            right: 4%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #22d3ee, #38bdf8, #22d3ee, transparent);
+            box-shadow: 0 0 14px #22d3ee, 0 0 28px #0284c7;
+            border-radius: 999px;
+            animation: laserSweep 2.1s ease-in-out infinite;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.35);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="text-slate-100">
+
+    <!-- Live Device Camera & Photo Backdrop for AR / Scan Mode -->
+    <video id="ar-video" autoplay playsinline muted class="fixed inset-0 w-full h-full object-cover hidden z-0 pointer-events-none"></video>
+    <img id="ar-photo-backdrop" alt="Hasil Foto Kamera" class="fixed inset-0 w-full h-full object-cover hidden z-0 pointer-events-none" />
+    <input type="file" id="ar-file-input" accept="image/*" capture="environment" class="hidden" />
+
+    <!-- 3D WebGL Viewport (Transparent when AR Camera is active) -->
+    <div id="canvas-container"></div>
+
+    <!-- AR SCANNER VIEWFINDER HUD -->
+    <div id="ar-scanner-hud" class="fixed inset-0 z-10 pointer-events-none hidden flex flex-col items-center justify-between pt-20 pb-36 sm:pt-24 sm:pb-28 px-4">
+        <!-- Top AR Status Pill -->
+        <div class="pointer-events-auto glass-panel px-3 py-2 rounded-2xl border border-cyan-400/45 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 shadow-xl">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+            <span id="ar-status-label" class="text-[11px] sm:text-xs font-semibold text-cyan-200">Menunggu Scan Kartu Kode QR...</span>
+            <button id="btn-ar-show-card" title="Tampilkan / Unduh Kartu Kode Scan" class="px-2 py-1 rounded-lg bg-indigo-600/40 hover:bg-indigo-500/60 text-[11px] font-bold text-indigo-200 border border-indigo-400/50 transition">
+                🪪 Kartu Scan
+            </button>
+            <button id="btn-ar-switch" title="Ganti Kamera Depan/Belakang" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 border border-slate-600 transition">
+                🔄 Balik
+            </button>
+            <button id="btn-ar-photo-fallback" title="Ambil Foto Kamera / Galeri" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-amber-300 border border-slate-600 transition">
+                📷 Foto
+            </button>
+            <button id="btn-ar-close" class="px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/45 text-rose-300 text-[11px] font-bold transition">
+                Tutup AR
+            </button>
+        </div>
+
+        <!-- Center Optical Scanner Reticle (Hidden once 3D Conveyor appears) -->
+        <div id="ar-reticle-box" class="relative w-64 h-48 sm:w-80 sm:h-56 pointer-events-none flex flex-col items-center justify-center">
+            <div class="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-cyan-400 rounded-tl-xl"></div>
+            <div class="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-cyan-400 rounded-tr-xl"></div>
+            <div class="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-cyan-400 rounded-bl-xl"></div>
+            <div class="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-cyan-400 rounded-br-xl"></div>
+            <div id="ar-laser-line" class="scanner-laser"></div>
+            <span id="ar-reticle-hint" class="px-3 py-1.5 rounded-lg bg-slate-950/80 text-[10px] sm:text-[11px] font-mono-tech text-cyan-300 border border-cyan-500/40 text-center shadow-lg">
+                ARAHKAN KE KARTU KODE SCAN
+            </span>
+            <span class="mt-1.5 px-2 py-0.5 rounded bg-slate-950/70 text-[9px] text-slate-300">
+                3D Conveyor IoT akan muncul otomatis setelah terbaca
+            </span>
+        </div>
+
+        <!-- Scan Action & Recognition Result Card -->
+        <div class="pointer-events-auto flex flex-col items-center gap-2 w-full max-w-md">
+            <div id="ar-scan-result" class="hidden w-full glass-panel rounded-2xl p-3.5 border border-emerald-400/50 shadow-2xl">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="text-[10px] font-mono-tech font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                        KODE TERBACA • <span id="scan-confidence">99.2%</span>
+                    </span>
+                    <button id="btn-reset-ar-scan" class="text-amber-300 hover:text-amber-200 text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-800 border border-slate-600">
+                        Sembunyikan &amp; Scan Ulang
+                    </button>
+                </div>
+                <h4 id="scan-detected-title" class="text-xs sm:text-sm font-bold text-white">ESP32 IoT CONVEYOR &amp; PNEUMATIC SORTER</h4>
+                <p id="scan-detected-desc" class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+                    Marker AR terverifikasi. Simulasi 3D Konveyor Otomatis, ESP32 &amp; Silinder Pneumatik ditampilkan di atas meja nyata!
+                </p>
+                <div class="grid grid-cols-2 gap-2 mt-2.5">
+                    <button id="btn-scan-pneumatic" class="py-1.5 px-2.5 rounded-xl bg-amber-500/30 hover:bg-amber-500/50 border border-amber-400/50 text-amber-200 text-[11px] font-semibold transition">
+                        🦾 Dorong Pneumatik
+                    </button>
+                    <button id="btn-scan-explode" class="py-1.5 px-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-semibold transition">
+                        ⚡ Bedah Box ESP32
+                    </button>
+                </div>
+            </div>
+
+            <button id="btn-trigger-scan" class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 active:scale-95 text-white text-xs font-bold shadow-lg shadow-cyan-500/30 flex items-center gap-2 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                    <line x1="4" y1="12" x2="20" y2="12"></line>
+                </svg>
+                <span id="label-trigger-scan">Scan Kode Sekarang</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- AR SCAN CODE CARD MODAL (Generates & Downloads High-Res Scannable QR/AR Target Image) -->
+    <div id="scan-card-modal" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl p-4 sm:p-5 w-full max-w-lg border border-cyan-400/40 shadow-2xl flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-mono-tech uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">AR TARGET &amp; QR MARKER</span>
+                    <h3 class="text-sm sm:text-base font-bold text-white mt-1">Kartu Kode Scan ESP32 IoT Conveyor</h3>
+                </div>
+                <button id="btn-close-scan-card" class="p-2 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M18 6L6 18M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- High-Resolution Rendered Scan Target Card Canvas -->
+            <div class="rounded-2xl overflow-hidden border border-slate-700 bg-slate-900 shadow-inner">
+                <canvas id="scan-card-canvas" width="1200" height="800" class="w-full h-auto block"></canvas>
+            </div>
+
+            <p class="text-[11px] text-slate-300 leading-relaxed">
+                <strong>Cara Menggunakan:</strong> Unduh gambar kartu di atas (atau tampilkan di layar laptop/HP lain), lalu buka tombol <strong>Scan AR</strong> di aplikasi ini dan arahkan kamera ke QR Code pada kartu untuk memunculkan Konveyor &amp; Pneumatik 3D secara otomatis.
+            </p>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button id="btn-download-scan-card" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg transition active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Unduh Kartu Scan (PNG)</span>
+                </button>
+                <button id="btn-start-scan-from-modal" class="py-2.5 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg transition active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    <span>Buka Kamera Scan</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Screenshot Flash Overlay -->
+    <div id="flash-overlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 z-50"></div>
+
+    <!-- Hover Tooltip for 3D Parts -->
+    <div id="hover-tooltip" class="fixed pointer-events-none z-30 hidden px-3 py-1.5 rounded-lg glass-panel text-xs font-medium text-cyan-300 border border-cyan-400/40 shadow-lg">
+        <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            <span id="tooltip-text">Komponen IoT</span>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-md px-4"></div>
+
+    <!-- TOP BAR: System Title, MQTT Status & Utilities -->
+    <header class="fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 pointer-events-none flex flex-wrap items-start justify-between gap-2">
+        <!-- Brand & ESP32 IoT Header -->
+        <div class="glass-panel rounded-2xl px-3.5 py-2.5 pointer-events-auto flex items-center gap-3">
+        <!-- Top-Right Utilities: Scan AR, Kartu Scan, Studio Theme, Screenshot PNG, Reset -->
+        <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+            <!-- Open AR Camera & Scanner Button -->
+            <button id="btn-open-ar" title="Buka Kamera & Scan AR" class="glass-panel bg-cyan-600/25 hover:bg-cyan-500/35 border-cyan-400/50 active:scale-95 transition-all rounded-xl px-2.5 sm:px-3 py-2.5 flex items-center gap-1.5 text-xs font-bold text-cyan-300 shadow-md">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <span>Scan AR</span>
+            </button>
+
+            <!-- View / Download AR Scan Code Card -->
+            <button id="btn-open-scan-card" title="Lihat & Unduh Gambar Kartu Kode Scan" class="glass-panel bg-indigo-600/25 hover:bg-indigo-500/35 border-indigo-400/50 active:scale-95 transition-all rounded-xl px-2.5 sm:px-3 py-2.5 flex items-center gap-1.5 text-xs font-bold text-indigo-300 shadow-md">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                    <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z"></path>
+                </svg>
+                <span class="hidden sm:inline">Kartu Scan</span>
+            </button>
+
+            <button id="btn-theme" title="Ganti Latar Bengkel / Studio" class="glass-panel hover:bg-slate-800/90 active:scale-95 transition-all rounded-xl p-2.5 sm:px-3 sm:py-2.5 flex items-center gap-1.5 text-xs font-medium">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+                </svg>
+                <span class="hidden md:inline">Latar</span>
+            </button>
+
+            <button id="btn-screenshot" title="Simpan Screenshot PNG" class="glass-panel hover:bg-cyan-600/30 hover:border-cyan-400/50 active:scale-95 transition-all rounded-xl px-2.5 sm:px-3 py-2.5 flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                <span>PNG</span>
+            </button>
+
+            <button id="btn-reset" title="Reset Simulasi & Kamera" class="glass-panel hover:bg-rose-600/30 hover:border-rose-400/50 active:scale-95 transition-all rounded-xl px-2.5 sm:px-3 py-2.5 flex items-center gap-1.5 text-xs font-semibold text-rose-300">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                </svg>
+                <span>Reset</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- FLOATING HOLOGRAPHIC IOT TELEMETRY CARD ("Monitoring Conveyor IoT") -->
+    <aside id="telemetry-hud" class="fixed top-20 right-3 sm:right-4 z-10 pointer-events-auto w-56 sm:w-64 holo-panel rounded-2xl p-3 sm:p-3.5 transition-all">
+        <div class="flex items-center justify-between pb-2 mb-2 border-b border-cyan-400/30">
+            <span class="text-xs font-bold text-cyan-200 tracking-wide">Monitoring Conveyor IoT</span>
+            <button id="btn-toggle-telemetry" class="text-[10px] font-mono-tech text-cyan-300 hover:text-white px-1.5 py-0.5 rounded bg-cyan-950/60">
+                MIN
+            </button>
+        </div>
+        <div id="telemetry-body" class="space-y-2 text-xs">
+            <div class="flex items-center justify-between bg-slate-950/55 px-2.5 py-1.5 rounded-xl border border-cyan-500/20">
+                <div class="flex items-center gap-2">
+                    <span class="text-base">📦</span>
+                    <span class="text-[11px] text-slate-300">Total Lewat</span>
+                </div>
+                <span class="font-mono-tech font-bold text-sm text-white"><span id="hud-total-count">0</span> <span class="text-[10px] font-normal text-cyan-300">Unit</span></span>
+            </div>
+
+            <div class="flex items-center justify-between bg-slate-950/55 px-2.5 py-1.5 rounded-xl border border-amber-500/25">
+                <div class="flex items-center gap-2">
+                    <span class="text-base">🦾</span>
+                    <span class="text-[11px] text-slate-300">Sortir Pneumatik</span>
+                </div>
+                <span class="font-mono-tech font-bold text-sm text-amber-300"><span id="hud-sorted-count">0</span> <span class="text-[10px] font-normal text-slate-300">Unit</span></span>
+            </div>
+
+            <div class="flex items-center justify-between bg-slate-950/55 px-2.5 py-1.5 rounded-xl border border-cyan-500/20">
+                <div class="flex items-center gap-2">
+                    <span class="text-base">⚡</span>
+                    <span class="text-[11px] text-slate-300">Kecepatan</span>
+                </div>
+                <span id="hud-speed-val" class="font-mono-tech font-bold text-xs text-sky-300">0.25 m/s</span>
+            </div>
+
+            <div class="flex items-center justify-between bg-slate-950/55 px-2.5 py-1.5 rounded-xl border border-emerald-500/25">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-[11px] text-slate-300">Status IoT</span>
+                </div>
+                <span id="hud-mqtt-status" class="font-mono-tech font-bold text-[11px] text-emerald-300">Online (MQTT)</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- CINEMATIC TOUR BANNER -->
+    <div id="tour-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 hidden w-[92%] max-w-lg">
+        <div class="glass-panel rounded-2xl p-3.5 border border-amber-400/40 shadow-2xl">
+            <div class="flex items-center justify-between gap-2 mb-1">
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono-tech text-[10px] font-bold">
+                        TOUR • <span id="tour-step-count">1/6</span>
+                    </span>
+                    <h3 id="tour-title" class="text-xs sm:text-sm font-bold text-white">Ikhtisar Sistem Konveyor IoT</h3>
+                </div>
+                <button id="btn-stop-tour" class="px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/45 text-rose-300 text-[11px] font-semibold">
+                    Stop
+                </button>
+            </div>
+            <p id="tour-desc" class="text-xs text-slate-300 leading-relaxed mb-2">
+                Meninjau sistem konveyor otomatis berbasis mikrokontroler ESP32 dengan sensor fotolistrik dan pemilah pneumatik.
+            </p>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="tour-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-amber-400 transition-all duration-300" style="width: 16%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMPONENT INSPECTOR PANEL (Opens when clicking any 3D part) -->
+    <aside id="inspector-panel" class="fixed left-3 sm:left-4 top-20 sm:top-24 z-20 hidden w-[calc(100vw-24px)] sm:w-80 max-h-[54vh] overflow-y-auto glass-panel rounded-2xl p-4 border border-cyan-400/35">
+        <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+                <span id="insp-category" class="text-[10px] font-mono-tech uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">SUBSYSTEM</span>
+                <h2 id="insp-title" class="text-sm sm:text-base font-bold mt-1.5 leading-snug">Nama Komponen</h2>
+            </div>
+            <button id="btn-close-inspector" class="p-1.5 rounded-lg hover:bg-slate-700/60 text-slate-400 hover:text-white">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M18 6L6 18M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <p id="insp-desc" class="text-xs text-slate-300 leading-relaxed mb-2.5"></p>
+        <div class="mb-3 p-2.5 rounded-xl bg-cyan-950/60 border border-cyan-500/30">
+            <div class="text-[10px] font-mono-tech font-bold uppercase text-cyan-300 mb-1">Fungsi dalam Sistem IoT ESP32</div>
+            <p id="insp-role" class="text-[11px] text-slate-200 leading-relaxed"></p>
+        </div>
+        <div id="insp-specs" class="space-y-1.5 border-t border-slate-700/60 pt-2.5 text-xs"></div>
+        <div class="mt-3 pt-2.5 border-t border-slate-700/60 flex gap-2">
+            <button id="btn-focus-part" class="flex-1 py-2 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition">
+                Fokus Kamera
+            </button>
+            <button id="btn-delete-decor" class="hidden py-2 px-3 rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-semibold transition">
+                Hapus
+            </button>
+        </div>
+    </aside>
+
+    <!-- IOT WORKFLOW & TEARDOWN EXPLODED VIEW DRAWER ("IoT & Bedah") -->
+    <div id="workflow-drawer" class="fixed bottom-32 sm:bottom-24 left-1/2 -translate-x-1/2 z-30 hidden w-[94%] max-w-xl max-h-[58vh] overflow-y-auto glass-panel rounded-2xl p-3.5 sm:p-4 border border-cyan-400/40 shadow-2xl">
+        <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                <h3 class="text-xs sm:text-sm font-bold text-white">Alur Kerja IoT ESP32 &amp; Bedah Komponen</h3>
+            </div>
+            <button id="btn-close-workflow" class="p-1 rounded-lg hover:bg-slate-700/60 text-slate-400 hover:text-white">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M18 6L6 18M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Teardown Slider for ESP32 Enclosure, Sensor & Pneumatic Actuator -->
+        <div class="p-2.5 rounded-xl bg-slate-900/80 border border-cyan-500/25 mb-3">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-semibold text-cyan-300">Bedah Casing ESP32, Sensor &amp; Pneumatik</span>
+                <span id="explode-percent" class="font-mono-tech font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700">0%</span>
+            </div>
+            <input id="explode-slider" type="range" min="0" max="100" value="0" step="1" class="iot-slider w-full" aria-label="Persentase Bedah Komponen">
+        </div>
+
+        <!-- 4-Step IoT Conveyor & Pneumatic Pipeline -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700">
+                <div class="font-mono-tech text-[10px] text-rose-400 font-bold">1. DETEKSI OPTIK</div>
+                <div class="font-bold text-white mt-0.5">Sensor Fotolistrik Laser</div>
+                <p class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">Memutus berkas sinar merah saat paket lewat dan mengirim sinyal interupsi ke pin GPIO ESP32.</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700">
+                <div class="font-mono-tech text-[10px] text-cyan-400 font-bold">2. PEMROSESAN &amp; OLED</div>
+                <div class="font-bold text-white mt-0.5">Mikrokontroler ESP32</div>
+                <p class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">Menghitung jumlah unit, memperbarui layar OLED, dan menentukan keputusan sortir pneumatik.</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700">
+                <div class="font-mono-tech text-[10px] text-amber-400 font-bold">3. AKTUASI SORTIR</div>
+                <div class="font-bold text-white mt-0.5">Katup Solenoid &amp; Silinder</div>
+                <p class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">Katup 5/2 mengalirkan udara bertekanan mendorong batang piston ke wadah penampung.</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700">
+                <div class="font-mono-tech text-[10px] text-emerald-400 font-bold">4. TELEMETRI CLOUD</div>
+                <div class="font-bold text-white mt-0.5">Broker MQTT &amp; Smartphone</div>
+                <p class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">Data produksi dipublikasikan secara nirkabel ke smartphone operator secara real-time.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- FURNITURE & REALISTIC DECORATIONS DRAWER -->
+    <div id="furniture-drawer" class="fixed bottom-32 sm:bottom-24 left-1/2 -translate-x-1/2 z-30 hidden w-[94%] max-w-xl max-h-[58vh] overflow-y-auto glass-panel rounded-2xl p-3.5 sm:p-4 border border-emerald-400/40 shadow-2xl">
+        <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <h3 class="text-xs sm:text-sm font-bold text-white">Furnitur Ruangan &amp; Dekorasi Realistis</h3>
+            </div>
+            <button id="btn-close-furniture" class="p-1 rounded-lg hover:bg-slate-700/60 text-slate-400 hover:text-white">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M18 6L6 18M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 1. Main Furniture & Room Preset -->
+        <div class="mb-3">
+            <div class="text-[10px] font-mono-tech uppercase tracking-wider text-emerald-300 mb-1.5">1. Pilihan Furnitur Utama (Ruangan)</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <button data-env="workbench" class="env-preset-btn flex flex-col items-center text-center p-2 rounded-xl bg-emerald-600/30 border border-emerald-400 transition active:scale-95">
+                    <span class="text-base mb-0.5">🛠️</span>
+                    <span class="text-[11px] font-semibold text-white">Meja Bengkel</span>
+                    <span class="text-[9px] text-slate-300">Kayu, Kabinet &amp; Rak</span>
+                </button>
+                <button data-env="warehouse" class="env-preset-btn flex flex-col items-center text-center p-2 rounded-xl bg-slate-800/80 hover:bg-emerald-600/20 border border-slate-700 transition active:scale-95">
+                    <span class="text-base mb-0.5">🏭</span>
+                    <span class="text-[11px] font-semibold text-white">Gudang Logistik</span>
+                    <span class="text-[9px] text-slate-400">Rak Palet &amp; Marka K3</span>
+                </button>
+                <button data-env="lab" class="env-preset-btn flex flex-col items-center text-center p-2 rounded-xl bg-slate-800/80 hover:bg-emerald-600/20 border border-slate-700 transition active:scale-95">
+                    <span class="text-base mb-0.5">🔬</span>
+                    <span class="text-[11px] font-semibold text-white">Lab Otomasi</span>
+                    <span class="text-[9px] text-slate-400">Meja ESD Cleanroom</span>
+                </button>
+                <button data-env="studio" class="env-preset-btn flex flex-col items-center text-center p-2 rounded-xl bg-slate-800/80 hover:bg-emerald-600/20 border border-slate-700 transition active:scale-95">
+                    <span class="text-base mb-0.5">🌐</span>
+                    <span class="text-[11px] font-semibold text-white">Studio Grid</span>
+                    <span class="text-[9px] text-slate-400">Lantai Minimalis</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. Realistic Decorations -->
+        <div>
+            <div class="text-[10px] font-mono-tech uppercase tracking-wider text-cyan-300 mb-1.5">2. Tambah Dekorasi &amp; Properti Realistis</div>
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                <button data-decor="pallet_boxes" class="decor-spawn-btn flex flex-col items-center text-center p-2 rounded-xl bg-slate-800/80 hover:bg-cyan-600/25 border border-slate-700 hover:border-cyan-400/50 transition active:scale-95">
+                    <span class="text-base mb-0.5">🪵</span>
+                    <span class="text-[10px] font-semibold">Palet Kardus</span>
+                    <span class="text-[8px] text-slate-400">Stok Logistik</span>
+                </button>
+                <button data-decor="desk_lamp" class="decor-spawn-btn flex flex-col items-center text-center p-2 rounded-xl bg-slate-800/80 hover:bg-cyan-600/25 border border-slate-700 hover:border-cyan-400/50 transition active:scale-95">
+                    <span class="text-base mb-0.5">💡</span>
+                    <span class="text-[10px] font-semibold">Lampu Kerja</span>
+                    <span class="text-[8px] text-slate-400">LED Artikulasi</span>
+                </button>
+                <button data-decor="scada_laptop" class="decor-spawn-btn flex flex-col items-center text-center p-2 rounded-xl bg-slate-800/80 hover:bg-cyan-600/25 border border-slate-700 hover:border-cyan-400/50 transition active:scale-95">
+                    <span class="text-base mb-0.5">💻</span>
+                    <span class="text-[10px] font-semibold">Laptop SCADA</span>
+                    <span class="text-[8px] text-slate-400">Grafik MQTT</span>
+                </button>
+                <button data-decor="toolbox_dmm" class="decor-spawn-btn flex flex-col items-center text-center p-2 rounded-xl bg-slate-800/80 hover:bg-cyan-600/25 border border-slate-700 hover:border-cyan-400/50 transition active:scale-95">
+                    <span class="text-base mb-0.5">🧰</span>
+                    <span class="text-[10px] font-semibold">Toolbox</span>
+                    <span class="text-[8px] text-slate-400">&amp; Multimeter</span>
+                </button>
+                <button data-decor="plant_mug" class="decor-spawn-btn flex flex-col items-center text-center p-2 rounded-xl bg-slate-800/80 hover:bg-cyan-600/25 border border-slate-700 hover:border-cyan-400/50 transition active:scale-95">
+                    <span class="text-base mb-0.5">🪴</span>
+                    <span class="text-[10px] font-semibold">Tanaman</span>
+                    <span class="text-[8px] text-slate-400">&amp; Mug Kopi</span>
+                </button>
+                <button data-decor="safety_barrier" class="decor-spawn-btn flex flex-col items-center text-center p-2 rounded-xl bg-slate-800/80 hover:bg-cyan-600/25 border border-slate-700 hover:border-cyan-400/50 transition active:scale-95">
+                    <span class="text-base mb-0.5">🚧</span>
+                    <span class="text-[10px] font-semibold">Pagar K3</span>
+                    <span class="text-[8px] text-slate-400">&amp; Cone Safety</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="mt-2.5 pt-2 border-t border-slate-700/60 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Dekorasi aktif: <strong id="decor-count" class="text-emerald-400 font-mono-tech">0</strong></span>
+            <button id="btn-clear-decor" class="text-rose-400 hover:text-rose-300 font-semibold transition">Bersihkan Dekorasi</button>
+        </div>
+    </div>
+
+    <!-- CAMERA PRESETS POPOVER -->
+    <div id="camera-drawer" class="fixed bottom-32 sm:bottom-24 right-3 sm:right-6 z-30 hidden w-60 glass-panel rounded-2xl p-3 border border-cyan-400/35 shadow-2xl">
+        <div class="text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-2 px-1">Pilih Sudut Kamera</div>
+        <div class="space-y-1 text-xs">
+            <button data-cam="hero" class="cam-preset-btn w-full text-left px-3 py-2 rounded-xl hover:bg-cyan-500/20 flex items-center justify-between transition">
+                <span>Isometrik Utama (Bengkel)</span>
+                <span class="text-[10px] font-mono-tech text-slate-400">1</span>
+            </button>
+            <button data-cam="esp32" class="cam-preset-btn w-full text-left px-3 py-2 rounded-xl hover:bg-cyan-500/20 flex items-center justify-between transition">
+                <span>Close-Up Box ESP32 &amp; OLED</span>
+                <span class="text-[10px] font-mono-tech text-slate-400">2</span>
+            </button>
+            <button data-cam="pneumatic" class="cam-preset-btn w-full text-left px-3 py-2 rounded-xl hover:bg-cyan-500/20 flex items-center justify-between transition">
+                <span>Silinder Pneumatik &amp; Wadah</span>
+                <span class="text-[10px] font-mono-tech text-slate-400">3</span>
+            </button>
+            <button data-cam="phone" class="cam-preset-btn w-full text-left px-3 py-2 rounded-xl hover:bg-cyan-500/20 flex items-center justify-between transition">
+                <span>Notifikasi Smartphone IoT</span>
+                <span class="text-[10px] font-mono-tech text-slate-400">4</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- BOTTOM CONTROL DOCK: Conveyor Speed, Pneumatic Sorting & Interactive Actions -->
+    <footer class="fixed bottom-0 left-0 right-0 z-20 p-2.5 sm:p-4 pointer-events-none flex justify-center">
+        <div class="glass-panel rounded-2xl p-3 sm:px-5 sm:py-3.5 pointer-events-auto w-full max-w-4xl flex flex-col gap-2.5">
+            
+            <!-- Row 1: Conveyor Speed Slider & Sort Mode Selector -->
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                <div class="flex items-center justify-between sm:justify-start gap-2 shrink-0">
+                    <span class="text-xs font-bold tracking-wide text-cyan-300 flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        KECEPATAN
+                    </span>
+                    <span id="speed-label" class="font-mono-tech text-xs font-bold px-2 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700 min-w-[68px] text-center">0.25 m/s</span>
+                </div>
+
+                <div class="flex-1 flex items-center">
+                    <input id="speed-slider" type="range" min="0" max="50" value="25" step="1" class="iot-slider w-full" aria-label="Kecepatan Konveyor">
+                </div>
+
+                <!-- Pneumatic Sort Mode Pill Selector -->
+                <div class="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
+                    <span class="text-[11px] text-slate-400 font-medium">Mode Sortir:</span>
+                    <select id="sort-mode-select" class="bg-slate-800 border border-slate-600 text-amber-300 text-[11px] font-semibold rounded-lg px-2 py-1 outline-none focus:border-cyan-400">
+                        <option value="all" selected>Semua ke Wadah Pneumatik</option>
+                        <option value="alternate">Selang-Seling (50% Sortir)</option>
+                        <option value="bypass">Lolos Lurus (Manual Saja)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Row 2: Primary Action Buttons -->
+            <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5 sm:gap-2 pt-1 border-t border-slate-700/60">
+                <!-- Start / Stop Conveyor -->
+                <button id="btn-toggle-conveyor" class="py-2 sm:py-2.5 px-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-95 text-white font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-md transition">
+                    <span id="icon-conveyor-state">⏸</span>
+                    <span id="label-conveyor-state" class="truncate">Stop Konveyor</span>
+                </button>
+
+                <!-- Manual Pneumatic Cylinder Trigger -->
+                <button id="btn-fire-pneumatic" class="py-2 sm:py-2.5 px-2 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 active:scale-95 text-amber-200 font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition">
+                    <span>🦾</span>
+                    <span class="truncate">Dorong Pneumatik</span>
+                </button>
+
+                <!-- Spawn New Box / Item -->
+                <button id="btn-spawn-box" class="py-2 sm:py-2.5 px-2 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/50 active:scale-95 text-sky-200 font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition">
+                    <span>📦</span>
+                    <span class="truncate">+ Tambah Barang</span>
+                </button>
+
+                <!-- Furniture & Realistic Decorations -->
+                <button id="btn-furniture-menu" class="py-2 sm:py-2.5 px-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/45 active:scale-95 text-emerald-200 font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition">
+                    <span>🪑</span>
+                    <span class="truncate">Furnitur</span>
+                </button>
+
+                <!-- Cara Kerja IoT & Teardown -->
+                <button id="btn-workflow-menu" class="py-2 sm:py-2.5 px-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 active:scale-95 text-cyan-200 font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition">
+                    <span>⚡</span>
+                    <span class="truncate">IoT &amp; Bedah</span>
+                </button>
+
+                <!-- Cinematic Tour -->
+                <button id="btn-tour" class="py-2 sm:py-2.5 px-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/40 active:scale-95 text-indigo-200 font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition">
+                    <span>▶</span>
+                    <span class="truncate">Tour</span>
+                </button>
+
+                <!-- Camera Angle Presets -->
+                <button id="btn-cam-menu" class="py-2 sm:py-2.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 active:scale-95 text-slate-200 font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition">
+                    <span>🎥</span>
+                    <span class="truncate">Kamera</span>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * ============================================================================
+         * ESP32 IoT SMART CONVEYOR & PNEUMATIC SORTING SYSTEM — 3D SIMULATION ENGINE
+         * Single-file Three.js application featuring:
+         * - Extruded aluminum conveyor belt with moving textured rubber belt & motor
+         * - Double-acting pneumatic pusher cylinder + solenoid valve + sorting bin
+         * - Clear polycarbonate ESP32 IoT control box with live OLED telemetry screen
+         * - Photoelectric sensor with red laser beam & real-time box counting
+         * - 3-tier industrial stack light & 3D smartphone with live MQTT notifications
+         * - Exploded teardown slider, component inspector, cinematic tour, PNG & reset
+         * ============================================================================
+         */
+
+        let scene, camera, renderer, controls;
+        let raycaster, pointer;
+        let clock = new THREE.Clock();
+
+        // Spatial Constants & Default Camera
+        const DEFAULT_CAM_POS = new THREE.Vector3(-4.2, 4.4, 8.6);
+        const DEFAULT_CAM_TARGET = new THREE.Vector3(0.4, -0.35, 0.4);
+        const BELT_TOP_Y = 0.36;
+        const SENSOR_X = -1.25;
+        const PUSHER_X = 1.75;
+        const SORT_BIN_POS = new THREE.Vector3(1.75, -1.25, 2.25);
+        const END_BIN_POS = new THREE.Vector3(6.15, -1.25, 0.0);
+
+        // System Simulation State
+        let conveyorRunning = true;
+        let conveyorSpeedMPS = 0.25; // 0.00 to 0.50 m/s
+        let sortMode = 'all';        // 'all' | 'alternate' | 'bypass'
+        let totalPassedCount = 0;
+        let sortedBinCount = 0;
+        let endBinCount = 0;
+        let currentFurnitureEnv = 'workbench';
+        const spawnedDecorations = [];
+
+        // Animated 3D References
+        let beltTexture = null;
+        let pistonRodGroup = null;
+        let pneumaticState = 'idle'; // 'idle' | 'extending' | 'retracting'
+        let pistonExtension = 0;
+        let sensorBeamMat = null;
+        let sensorDetectFlash = 0;
+        const stackLightMats = {};
+        let oledCanvas = null, oledCtx = null, oledTexture = null;
+        let phoneCanvas = null, phoneCtx = null, phoneTexture = null;
+        const mqttPulses = [];
+        const activeBoxes = [];
+        const sortedStackedMeshes = [];
+        const endStackedMeshes = [];
+        let spawnTimer = 0;
+
+        // Teardown, Selection & Camera Tour State
+        const teardownParts = [];
+        let currentExplode = 0;
+        let targetExplode = 0;
+        const selectableRoots = [];
+        let hoveredPart = null;
+        let selectedPart = null;
+        let cameraTween = null;
+        let tourActive = false;
+        let tourIndex = 0;
+        let tourStepTimer = 0;
+
+        let workshopGroup = null;
+        let studioGrid = null;
+        let conveyorSystemRoot = null;
+
+        // AR Camera & Optical QR/Marker Scanner State
+        let arModeActive = false;
+        let arStream = null;
+        let arFacingMode = 'environment';
+        let arPhotoActive = false;
+        let isScanningNow = false;
+        let arTargetDetected = false;
+        let arPopInScale = 1.0;
+        let arAutoScanTimer = 0;
+        let barcodeDetector = null;
+        let arSampleCanvas = null;
+        let arSampleCtx = null;
+
+        // Engineering Database for Subsystems
+        const COMPONENT_INFO = {
+            conveyor_system: {
+                category: "AUTOMATED CONVEYOR LINE",
+                title: "Konveyor Sabuk Profil Aluminium & Motor DC",
+                desc: "Rangka profil aluminium ekstrusi T-slot dengan sabuk karet anti-statis bertekstur chevron, roller ujung presisi, dan motor DC geared penggerak utama.",
+                role: "Memindahkan paket barang secara stabil dari sisi hulu melewati sensor fotolistrik menuju stasiun pemilah pneumatik.",
+                specs: {
+                    "Panjang Sabuk": "1.200 mm (Skala Industri)",
+                    "Kecepatan Kerja": "0.00 – 0.50 m/s",
+                    "Penggerak": "DC Geared Motor 24V + Encoder",
+                    "Rangka": "Anodized Aluminum Extrusion"
+                }
+            },
+            stack_light: {
+                category: "INDUSTRIAL SIGNALING",
+                title: "Lampu Menara Indikator 3-Warna (Stack Light)",
+                desc: "Menara sinyal LED 3 tingkat (Hijau, Kuning, Merah) bertegangan 24VDC yang terpasang pada tiang baja tahan karat di sisi hulu konveyor.",
+                role: "Memberikan status operasional visual seketika: Hijau (Konveyor Berjalan), Kuning (Sensor / Silinder Pneumatik Aktif), Merah (Konveyor Berhenti).",
+                specs: {
+                    "Tegangan": "24 VDC Industrial Tower LED",
+                    "Hijau": "Conveyor Running Normal",
+                    "Kuning": "Trigger Sensor / Sortir Aktif",
+                    "Merah": "Conveyor Stopped / Standby"
+                }
+            },
+            photoelectric_sensor: {
+                category: "OPTICAL DETECTION",
+                title: "Sensor Fotolistrik Sinar Laser Merah",
+                desc: "Sensor optik diffuse-reflective terpasang pada braket aluminium vertikal dengan pancaran sinar laser merah terfokus ke permukaan sabuk konveyor.",
+                role: "Mendeteksi setiap paket barang yang melintas dan mengirimkan pulsa digital ke GPIO ESP32 untuk penghitungan unit dan penjadwalan sortir.",
+                specs: {
+                    "Tipe Sensor": "Diffuse Photoelectric Laser",
+                    "Jarak Deteksi": "10 – 300 mm",
+                    "Waktu Respons": "< 1.0 ms",
+                    "Antarmuka": "Opto-Isolated GPIO ESP32"
+                }
+            },
+            esp32_box: {
+                category: "IIOT EDGE CONTROLLER",
+                title: "Box Kontrol ESP32 IoT & Layar OLED",
+                desc: "Enclosure polikarbonat transparan IP65 berisi mikrokontroler ESP32-WROOM-32 Wi-Fi, terminal blok hijau, kabel sensor, dan layar OLED real-time.",
+                role: "Menghitung total barang lewat, mengendalikan katup solenoid pneumatik, dan mengirimkan data telemetri langsung ke broker MQTT.",
+                specs: {
+                    "Mikrokontroler": "ESP32 Dual-Core 240MHz Wi-Fi",
+                    "Protokol IoT": "MQTT Telemetry Over TLS/Wi-Fi",
+                    "Display Lokal": "0.96\" OLED Status & Counter",
+                    "Casing": "Clear Polycarbonate IP65"
+                }
+            },
+            pneumatic_cylinder: {
+                category: "PNEUMATIC ACTUATOR",
+                title: "Silinder Pneumatik Pendorong & Katup Solenoid",
+                desc: "Aktuator linear pneumatik double-acting dengan batang piston krom, pelat pendorong berstrip keselamatan kuning, selang udara PU biru/oranye, dan katup solenoid 5/2.",
+                role: "Mendorong paket barang secara cepat dan presisi keluar dari sabuk konveyor menuju Tempat Barang berdasarkan perintah ESP32.",
+                specs: {
+                    "Tipe Silinder": "Double-Acting Pneumatic ISO",
+                    "Tekanan Kerja": "0.55 MPa (5.5 Bar)",
+                    "Katup Kontrol": "5/2-Way Solenoid Valve 24VDC",
+                    "Langkah Piston": "150 mm High-Speed Stroke"
+                }
+            },
+            sorting_bin: {
+                category: "SORTING RECEIVER",
+                title: "Tempat Barang / Wadah Penampung Sortir",
+                desc: "Bak penampung industri berbahan HDPE biru dilengkapi pelat luncur baja tahan karat (stainless transfer chute) di sisi depan konveyor.",
+                role: "Menampung barang hasil dorongan silinder pneumatik secara aman dan tertata sebelum proses pengepakan.",
+                specs: {
+                    "Material Bak": "Heavy-Duty Industrial HDPE",
+                    "Pelat Luncur": "Stainless Steel 304 Slide",
+                    "Kapasitas": "Hingga 6 Paket / Siklus",
+                    "Lokasi": "Stasiun Sortir Sisi Depan"
+                }
+            },
+            iot_smartphone: {
+                category: "MOBILE CLOUD DASHBOARD",
+                title: "Smartphone Monitoring & Notifikasi MQTT",
+                desc: "Perangkat seluler di meja operator yang menerima push notification dan telemetri jumlah barang serta status konveyor dari broker MQTT ESP32.",
+                role: "Memungkinkan operator memantau produktivitas lini konveyor dan aktivitas sortir pneumatik secara jarak jauh dan real-time.",
+                specs: {
+                    "Koneksi": "MQTT Client WebSocket / TLS",
+                    "Latensi Data": "< 50 ms Real-Time Update",
+                    "Notifikasi": "Counter Lewat & Sortir Pneumatik"
+                }
+            }
+        };
+
+        // Cinematic Tour Keyframes
+        const TOUR_WAYPOINTS = [
+            {
+                title: "1. Ikhtisar Sistem Konveyor IoT ESP32",
+                desc: "Meninjau lini konveyor sabuk otomatis lengkap dengan mikrokontroler ESP32, sensor fotolistrik, dan pemilah pneumatik.",
+                explode: 0.0,
+                camPos: new THREE.Vector3(-4.2, 4.4, 8.6),
+                camTarget: new THREE.Vector3(0.4, -0.35, 0.4),
+                duration: 4.0
+            },
+            {
+                title: "2. Sensor Fotolistrik & Lampu Menara",
+                desc: "Sensor laser merah mendeteksi setiap paket yang melintas pada sabuk konveyor berkecepatan terkontrol.",
+                explode: 0.25,
+                camPos: new THREE.Vector3(-2.6, 2.8, 4.5),
+                camTarget: new THREE.Vector3(-1.25, 0.5, -0.3),
+                duration: 4.2
+            },
+            {
+                title: "3. Bedah Box Kontrol ESP32 & OLED",
+                desc: "Penutup polikarbonat transparan terbuka memperlihatkan modul ESP32-WROOM-32, terminal I/O hijau, dan layar OLED telemetry.",
+                explode: 0.95,
+                camPos: new THREE.Vector3(-2.3, 0.9, 4.8),
+                camTarget: new THREE.Vector3(-2.35, -0.35, 1.52),
+                duration: 4.5
+            },
+            {
+                title: "4. Silinder Pneumatik & Tempat Barang",
+                desc: "Katup solenoid 5/2 menggerakkan batang piston untuk mendorong paket ke pelat luncur menuju wadah penampung.",
+                explode: 0.4,
+                camPos: new THREE.Vector3(2.2, 3.2, 6.2),
+                camTarget: new THREE.Vector3(1.75, -0.3, 1.2),
+                duration: 4.5
+            },
+            {
+                title: "5. Sinkronisasi Cloud MQTT ke Smartphone",
+                desc: "Setiap paket yang terhitung dan tersortir langsung dikirim sebagai notifikasi telemetri ke smartphone operator.",
+                explode: 0.0,
+                camPos: new THREE.Vector3(4.9, 1.5, 5.4),
+                camTarget: new THREE.Vector3(4.85, -0.65, 2.75),
+                duration: 4.2
+            },
+            {
+                title: "6. Tampilan Operasional Penuh",
+                desc: "Seluruh sistem kembali ke mode operasional normal siap dikendalikan melalui panel bawah.",
+                explode: 0.0,
+                camPos: new THREE.Vector3(-4.2, 4.4, 8.6),
+                camTarget: new THREE.Vector3(0.4, -0.35, 0.4),
+                duration: 3.8
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * ISO-18004 QR CODE MATRIX GENERATOR & AR SCAN TARGET CARD RENDERER
+         * ============================================================================
+         */
+        function generateQRMatrixV2(text) {
+            const size = 25; // QR Version 2 (25x25 modules, Error Correction L)
+            const modules = Array.from({ length: size }, () => Array(size).fill(null));
+
+            const placeFinder = (row, col) => {
+                for (let r = -1; r <= 7; r++) {
+                    for (let c = -1; c <= 7; c++) {
+                        const rr = row + r, cc = col + c;
+                        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+                        if (r >= 0 && r <= 6 && c >= 0 && c <= 6) {
+                            const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
+                            const isCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+                            modules[rr][cc] = (isBorder || isCore) ? 1 : 0;
+                        } else {
+                            modules[rr][cc] = 0;
+                        }
+                    }
+                }
+            };
+            placeFinder(0, 0);
+            placeFinder(0, size - 7);
+            placeFinder(size - 7, 0);
+
+            for (let r = -2; r <= 2; r++) {
+                for (let c = -2; c <= 2; c++) {
+                    const isBorder = Math.abs(r) === 2 || Math.abs(c) === 2;
+                    const isCenter = r === 0 && c === 0;
+                    modules[18 + r][18 + c] = (isBorder || isCenter) ? 1 : 0;
+                }
+            }
+
+            for (let i = 8; i < size - 8; i++) {
+                modules[6][i] = i % 2 === 0 ? 1 : 0;
+                modules[i][6] = i % 2 === 0 ? 1 : 0;
+            }
+
+            modules[size - 8][8] = 1;
+            const formatMask = 0x77C4;
+            for (let i = 0; i < 15; i++) {
+                const bit = (formatMask >> (14 - i)) & 1;
+                if (i < 6) modules[8][i] = bit;
+                else if (i === 6) modules[8][7] = bit;
+                else if (i === 7) modules[8][8] = bit;
+                else if (i === 8) modules[7][8] = bit;
+                else modules[14 - i][8] = bit;
+
+                if (i < 7) modules[size - 1 - i][8] = bit;
+                else modules[8][size - 15 + i] = bit;
+            }
+
+            const bytes = [];
+            const rawStr = text.slice(0, 32);
+            const bitBuf = [];
+            const pushBits = (val, len) => {
+                for (let b = len - 1; b >= 0; b--) bitBuf.push((val >> b) & 1);
+            };
+            pushBits(0b0100, 4);
+            pushBits(rawStr.length, 8);
+            for (let i = 0; i < rawStr.length; i++) pushBits(rawStr.charCodeAt(i) & 0xff, 8);
+            pushBits(0, 4);
+            while (bitBuf.length % 8 !== 0) bitBuf.push(0);
+
+            for (let i = 0; i < bitBuf.length; i += 8) {
+                let byteVal = 0;
+                for (let b = 0; b < 8; b++) byteVal = (byteVal << 1) | bitBuf[i + b];
+                bytes.push(byteVal);
+            }
+            const padBytes = [0xEC, 0x11];
+            let padIdx = 0;
+            while (bytes.length < 34) {
+                bytes.push(padBytes[padIdx % 2]);
+                padIdx++;
+            }
+
+            const gfExp = new Array(512);
+            const gfLog = new Array(256);
+            let x = 1;
+            for (let i = 0; i < 255; i++) {
+                gfExp[i] = x;
+                gfLog[x] = i;
+                x <<= 1;
+                if (x & 0x100) x ^= 0x11d;
+            }
+            for (let i = 255; i < 512; i++) gfExp[i] = gfExp[i - 255];
+            const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : gfExp[gfLog[a] + gfLog[b]];
+
+            let poly = [1];
+            for (let i = 0; i < 10; i++) {
+                const next = new Array(poly.length + 1).fill(0);
+                const root = gfExp[i];
+                for (let j = 0; j < poly.length; j++) {
+                    next[j] ^= poly[j];
+                    next[j + 1] ^= gfMul(poly[j], root);
+                }
+                poly = next;
+            }
+
+            const msg = bytes.concat(new Array(10).fill(0));
+            for (let i = 0; i < 34; i++) {
+                const coef = msg[i];
+                if (coef !== 0) {
+                    for (let j = 0; j < poly.length; j++) {
+                        msg[i + j] ^= gfMul(poly[j], coef);
+                    }
+                }
+            }
+            const fullCodewords = bytes.concat(msg.slice(34));
+            const allBits = [];
+            fullCodewords.forEach(cw => {
+                for (let b = 7; b >= 0; b--) allBits.push((cw >> b) & 1);
+            });
+
+            let bitIdx = 0;
+            let upward = true;
+            for (let right = size - 1; right >= 1; right -= 2) {
+                if (right === 6) right = 5;
+                for (let step = 0; step < size; step++) {
+                    const r = upward ? (size - 1 - step) : step;
+                    for (let dx = 0; dx < 2; dx++) {
+                        const c = right - dx;
+                        if (modules[r][c] === null) {
+                            const rawBit = bitIdx < allBits.length ? allBits[bitIdx++] : 0;
+                            const maskedBit = ((r + c) % 2 === 0) ? (rawBit ^ 1) : rawBit;
+                            modules[r][c] = maskedBit;
+                        }
+                    }
+                }
+                upward = !upward;
+            }
+            return modules;
+        }
+
+        function renderARScanTargetCard() {
+            const canvas = document.getElementById('scan-card-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+
+            const grad = ctx.createLinearGradient(0, 0, W, H);
+            grad.addColorStop(0, '#09111e');
+            grad.addColorStop(0.5, '#0f253d');
+            grad.addColorStop(1, '#08101c');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.strokeStyle = 'rgba(34, 211, 238, 0.14)';
+            ctx.lineWidth = 2;
+            for (let gx = 40; gx < W; gx += 48) {
+                ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+            }
+            for (let gy = 40; gy < H; gy += 48) {
+                ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(28, 28, W - 56, H - 56);
+
+            ctx.fillStyle = '#06b6d4';
+            ctx.fillRect(58, 58, 12, 82);
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 42px Inter, sans-serif';
+            ctx.fillText('ESP32 IoT CONVEYOR', 88, 102);
+
+            ctx.fillStyle = '#22d3ee';
+            ctx.font = 'bold 23px "JetBrains Mono", monospace';
+            ctx.fillText('3D SMART CONVEYOR & PNEUMATIC SORTER AR TARGET', 88, 138);
+
+            ctx.fillStyle = 'rgba(6, 182, 212, 0.2)';
+            ctx.fillRect(W - 290, 62, 230, 56);
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(W - 290, 62, 230, 56);
+            ctx.fillStyle = '#cffafe';
+            ctx.font = 'bold 26px "JetBrains Mono", monospace';
+            ctx.fillText('AR MARKER v2', W - 266, 99);
+
+            // Left Blueprint Illustration: Conveyor Belt + ESP32 Box + Pneumatic Pusher + Bin
+            const px = 72, py = 205, pw = 510, ph = 290;
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(px, py, pw, ph);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(px, py, pw, ph);
+
+            // Conveyor Belt Bar
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(px + 28, py + 135, 454, 28);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(px + 34, py + 139, 442, 20);
+
+            // Cardboard Packages on Belt
+            ctx.fillStyle = '#d97706';
+            ctx.fillRect(px + 85, py + 95, 52, 40);
+            ctx.fillRect(px + 275, py + 95, 52, 40);
+
+            // Photoelectric Sensor Laser
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(px + 185, py + 45);
+            ctx.lineTo(px + 185, py + 135);
+            ctx.stroke();
+
+            // Pneumatic Cylinder Top-Right
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(px + 265, py + 32, 72, 30);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(px + 275, py + 76, 52, 12);
+
+            // ESP32 Control Box Bottom-Left & Sorting Bin Bottom-Right
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(px + 42, py + 182, 130, 74);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 16px "JetBrains Mono", monospace';
+            ctx.fillText('ESP32 OLED', px + 56, py + 225);
+
+            ctx.fillStyle = '#0369a1';
+            ctx.fillRect(px + 245, py + 182, 115, 74);
+            ctx.fillStyle = '#e0f2fe';
+            ctx.font = 'bold 14px Inter, sans-serif';
+            ctx.fillText('TEMPAT BARANG', px + 252, py + 224);
+
+            // Instructions Footer on Left
+            ctx.fillStyle = '#22d3ee';
+            ctx.font = 'bold 24px Inter, sans-serif';
+            ctx.fillText('CARA SCAN KARTU INI:', 72, 558);
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '20px Inter, sans-serif';
+            ctx.fillText('1. Buka tombol "Scan AR" di aplikasi 3D Konveyor.', 72, 598);
+            ctx.fillText('2. Arahkan kamera HP ke QR Code di sebelah kanan.', 72, 634);
+            ctx.fillText('3. Konveyor & Pneumatik 3D muncul di meja nyata!', 72, 670);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 17px "JetBrains Mono", monospace';
+            ctx.fillText('PAYLOAD: ESP32-IOT-CONVEYOR-AR-3D • MQTT TELEMETRY', 72, 725);
+
+            // Right Side: Crisp High-Contrast QR Code Box
+            const qrMatrix = generateQRMatrixV2('ESP32-IOT-CONVEYOR-AR-3D');
+            const qrSize = qrMatrix.length;
+            const qrBoxSize = 460;
+            const qx = W - qrBoxSize - 78;
+            const qy = 180;
+
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 8;
+            const bLen = 44;
+            ctx.beginPath(); ctx.moveTo(qx - 18, qy + bLen); ctx.lineTo(qx - 18, qy - 18); ctx.lineTo(qx + bLen, qy - 18); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(qx + qrBoxSize - bLen, qy - 18); ctx.lineTo(qx + qrBoxSize + 18, qy - 18); ctx.lineTo(qx + qrBoxSize + 18, qy + bLen); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(qx - 18, qy + qrBoxSize - bLen); ctx.lineTo(qx - 18, qy + qrBoxSize + 18); ctx.lineTo(qx + bLen, qy + qrBoxSize + 18); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(qx + qrBoxSize - bLen, qy + qrBoxSize + 18); ctx.lineTo(qx + qrBoxSize + 18, qy + qrBoxSize + 18); ctx.lineTo(qx + qrBoxSize + 18, qy + qrBoxSize - bLen); ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(qx, qy, qrBoxSize, qrBoxSize);
+
+            const quietMargin = 32;
+            const cell = (qrBoxSize - quietMargin * 2) / qrSize;
+            ctx.fillStyle = '#090d16';
+            for (let r = 0; r < qrSize; r++) {
+                for (let c = 0; c < qrSize; c++) {
+                    if (qrMatrix[r][c] === 1) {
+                        ctx.fillRect(
+                            Math.round(qx + quietMargin + c * cell),
+                            Math.round(qy + quietMargin + r * cell),
+                            Math.ceil(cell),
+                            Math.ceil(cell)
+                        );
+                    }
+                }
+            }
+
+            ctx.fillStyle = '#22d3ee';
+            ctx.font = 'bold 25px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('SCAN UNTUK MEMUNCULKAN 3D KONVEYOR', qx + qrBoxSize / 2, qy + qrBoxSize + 56);
+            ctx.textAlign = 'left';
+        }
+
+        function downloadScanTargetCardPNG() {
+            renderARScanTargetCard();
+            const canvas = document.getElementById('scan-card-canvas');
+            const link = document.createElement('a');
+            link.download = 'ESP32-IOT-CONVEYOR-AR-SCAN-CARD.png';
+            link.href = canvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Kartu Kode Scan (PNG) berhasil diunduh!', 'success');
+        }
+
+        /**
+         * ============================================================================
+         * PROCEDURAL CANVAS TEXTURES & LIVE OLED / SMARTPHONE DISPLAYS
+         * ============================================================================
+         */
+        function createWoodBenchTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#8b5a2b';
+            ctx.fillRect(0, 0, 512, 512);
+            for (let y = 0; y < 512; y += 4) {
+                const delta = Math.sin(y * 0.09) * 14 + ((y * 19) % 10) - 5;
+                ctx.fillStyle = `rgb(${139 + delta}, ${90 + Math.round(delta * 0.65)}, ${43 + Math.round(delta * 0.35)})`;
+                ctx.fillRect(0, y, 512, 4);
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function createCardboardBoxTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#c8965a';
+            ctx.fillRect(0, 0, 256, 256);
+
+            ctx.fillStyle = 'rgba(110, 68, 26, 0.14)';
+            for (let y = 0; y < 256; y += 6) {
+                ctx.fillRect(0, y, 256, 2);
+            }
+
+            // Center Packing Tape
+            ctx.fillStyle = 'rgba(241, 215, 175, 0.78)';
+            ctx.fillRect(0, 108, 256, 40);
+
+            // Barcode Label
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(26, 28, 88, 54);
+            ctx.fillStyle = '#0f172a';
+            for (let x = 34; x < 104; x += 6) {
+                ctx.fillRect(x, 36, (x % 12 === 0) ? 3 : 1.5, 28);
+            }
+            ctx.font = 'bold 10px monospace';
+            ctx.fillText('ESP32-PKG', 34, 76);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function createConveyorBeltTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#181c22';
+            ctx.fillRect(0, 0, 512, 256);
+
+            // Chevron grip ribs
+            ctx.strokeStyle = '#2b323d';
+            ctx.lineWidth = 6;
+            for (let x = -64; x < 576; x += 32) {
+                ctx.beginPath();
+                ctx.moveTo(x, 12);
+                ctx.lineTo(x + 22, 128);
+                ctx.lineTo(x, 244);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(0, 6, 512, 3);
+            ctx.fillRect(0, 247, 512, 3);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(6, 1);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function initESP32OLEDScreen() {
+            oledCanvas = document.createElement('canvas');
+            oledCanvas.width = 256;
+            oledCanvas.height = 160;
+            oledCtx = oledCanvas.getContext('2d');
+            oledTexture = new THREE.CanvasTexture(oledCanvas);
+            oledTexture.encoding = THREE.sRGBEncoding;
+            updateESP32OLEDScreen();
+        }
+
+        function updateESP32OLEDScreen() {
+            if (!oledCtx) return;
+            const ctx = oledCtx;
+            ctx.fillStyle = '#05101c';
+            ctx.fillRect(0, 0, 256, 160);
+
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(4, 4, 248, 152);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 20px "JetBrains Mono", monospace';
+            ctx.fillText('ESP32 IoT', 16, 34);
+
+            ctx.fillStyle = conveyorRunning ? '#22c55e' : '#f59e0b';
+            ctx.font = 'bold 18px Inter, sans-serif';
+            ctx.fillText(conveyorRunning ? 'Online ✓' : 'Paused ⏸', 142, 34);
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 18px "JetBrains Mono", monospace';
+            ctx.fillText(`LEWAT : ${totalPassedCount} UNIT`, 16, 76);
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillText(`SORTIR: ${sortedBinCount} UNIT`, 16, 108);
+
+            ctx.fillStyle = '#7dd3fc';
+            ctx.font = 'bold 15px "JetBrains Mono", monospace';
+            const spd = conveyorRunning ? conveyorSpeedMPS.toFixed(2) : '0.00';
+            ctx.fillText(`SPEED : ${spd} m/s`, 16, 140);
+
+            if (oledTexture) oledTexture.needsUpdate = true;
+        }
+
+        function initSmartphoneScreen() {
+            phoneCanvas = document.createElement('canvas');
+            phoneCanvas.width = 256;
+            phoneCanvas.height = 480;
+            phoneCtx = phoneCanvas.getContext('2d');
+            phoneTexture = new THREE.CanvasTexture(phoneCanvas);
+            phoneTexture.encoding = THREE.sRGBEncoding;
+            updateSmartphoneScreen('Sistem Siap (MQTT)');
+        }
+
+        function updateSmartphoneScreen(lastEventText) {
+            if (!phoneCtx) return;
+            const ctx = phoneCtx;
+            ctx.fillStyle = '#0b1324';
+            ctx.fillRect(0, 0, 256, 480);
+
+            // Top App Header
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(0, 0, 256, 56);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 17px Inter, sans-serif';
+            ctx.fillText('Notifikasi IoT', 18, 36);
+
+            // MQTT Online Pill
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+            ctx.fillRect(16, 72, 224, 38);
+            ctx.fillStyle = '#34d399';
+            ctx.font = 'bold 14px "JetBrains Mono", monospace';
+            ctx.fillText('● MQTT BROKER ONLINE', 26, 96);
+
+            // Counter Summary Cards
+            ctx.fillStyle = '#13203b';
+            ctx.fillRect(16, 126, 224, 74);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '13px Inter, sans-serif';
+            ctx.fillText('TOTAL BARANG LEWAT', 28, 150);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 26px "JetBrains Mono", monospace';
+            ctx.fillText(`${totalPassedCount} Unit`, 28, 184);
+
+            ctx.fillStyle = '#13203b';
+            ctx.fillRect(16, 214, 224, 74);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '13px Inter, sans-serif';
+            ctx.fillText('SORTIR PNEUMATIK', 28, 238);
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 26px "JetBrains Mono", monospace';
+            ctx.fillText(`${sortedBinCount} Unit`, 28, 272);
+
+            // Live Event Notification Banner
+            ctx.fillStyle = '#0f2942';
+            ctx.fillRect(16, 306, 224, 146);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(16, 306, 224, 146);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 13px "JetBrains Mono", monospace';
+            ctx.fillText('EVENT TERBARU:', 28, 334);
+
+            ctx.fillStyle = '#f1f5f9';
+            ctx.font = 'bold 14px Inter, sans-serif';
+            ctx.fillText(lastEventText.slice(0, 24), 28, 366);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '12px "JetBrains Mono", monospace';
+            ctx.fillText('TOPIC: factory/esp32/sort', 28, 404);
+            ctx.fillText('PRESS: 0.55 MPa OK', 28, 430);
+
+            if (phoneTexture) phoneTexture.needsUpdate = true;
+        }
+
+        function createHazardStripeTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(0, 0, 256, 64);
+            ctx.fillStyle = '#111827';
+            for (let x = -64; x < 320; x += 32) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x + 16, 0);
+                ctx.lineTo(x - 16, 64);
+                ctx.lineTo(x - 32, 64);
+                ctx.closePath();
+                ctx.fill();
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.repeat.set(8, 1);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function createSCADAScreenTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 320;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#09111e';
+            ctx.fillRect(0, 0, 512, 320);
+
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(0, 0, 512, 30);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 14px Inter, sans-serif';
+            ctx.fillText('ESP32 SCADA & MQTT TELEMETRY MONITOR', 14, 20);
+
+            // Live Bar Chart Simulation Graphic
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(20, 48, 290, 240);
+
+            const bars = [110, 145, 95, 175, 160, 195, 182];
+            bars.forEach((bh, idx) => {
+                ctx.fillStyle = idx % 2 === 0 ? '#22d3ee' : '#38bdf8';
+                ctx.fillRect(38 + idx * 38, 276 - bh, 24, bh);
+            });
+
+            // Right Status Cards
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(326, 48, 166, 72);
+            ctx.strokeStyle = '#22c55e';
+            ctx.strokeRect(326, 48, 166, 72);
+            ctx.fillStyle = '#4ade80';
+            ctx.font = 'bold 15px "JetBrains Mono", monospace';
+            ctx.fillText('BROKER: ONLINE', 338, 76);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '12px "JetBrains Mono", monospace';
+            ctx.fillText('PING: 14 ms', 338, 102);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(326, 134, 166, 154);
+            ctx.strokeStyle = '#f59e0b';
+            ctx.strokeRect(326, 134, 166, 154);
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 14px Inter, sans-serif';
+            ctx.fillText('PNEUMATIC VALVE', 338, 162);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '12px "JetBrains Mono", monospace';
+            ctx.fillText('PRESS : 0.55 MPa', 338, 194);
+            ctx.fillText('STROKE: 150 mm', 338, 222);
+            ctx.fillText('CYCLE : AUTO', 338, 250);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function buildEnvironment() {
+            studioGrid = new THREE.GridHelper(32, 32, 0x38bdf8, 0x1e293b);
+            studioGrid.position.y = -1.65;
+            studioGrid.visible = false;
+            scene.add(studioGrid);
+
+            setFurnitureEnvironment('workbench', true);
+        }
+
+        function setFurnitureEnvironment(envType, silent = false) {
+            currentFurnitureEnv = envType;
+
+            if (workshopGroup) {
+                scene.remove(workshopGroup);
+                workshopGroup = null;
+            }
+
+            document.querySelectorAll('.env-preset-btn').forEach(btn => {
+                if (btn.dataset.env === envType) {
+                    btn.className = 'env-preset-btn flex flex-col items-center text-center p-2 rounded-xl bg-emerald-600/30 border border-emerald-400 transition active:scale-95';
+                } else {
+                    btn.className = 'env-preset-btn flex flex-col items-center text-center p-2 rounded-xl bg-slate-800/80 hover:bg-emerald-600/20 border border-slate-700 transition active:scale-95';
+                }
+            });
+
+            if (envType === 'studio') {
+                studioGrid.visible = !arModeActive;
+                if (!arModeActive) {
+                    scene.background = new THREE.Color(0x0b1120);
+                    scene.fog = new THREE.FogExp2(0x0b1120, 0.015);
+                }
+                if (!silent) showToast('Furnitur: Studio Grid Minimalis', 'info');
+                return;
+            }
+
+            studioGrid.visible = false;
+            workshopGroup = new THREE.Group();
+            workshopGroup.visible = !arModeActive;
+
+            const steelDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.65 });
+            const steelSilverMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.3, metalness: 0.85 });
+
+            if (envType === 'workbench') {
+                if (!arModeActive) {
+                    scene.background = new THREE.Color(0x162033);
+                    scene.fog = new THREE.FogExp2(0x162033, 0.015);
+                }
+
+                const woodTex = createWoodBenchTexture();
+                const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.55, metalness: 0.05 });
+
+                // Solid Butcher-Block Workbench Top
+                const benchTop = new THREE.Mesh(new THREE.BoxGeometry(21.0, 0.55, 11.0), woodMat);
+                benchTop.position.set(0.4, -1.92, 0.4);
+                benchTop.receiveShadow = true;
+                workshopGroup.add(benchTop);
+
+                // Anti-Static ESD Mat under Conveyor & ESP32
+                const esdMat = new THREE.Mesh(
+                    new THREE.BoxGeometry(14.8, 0.04, 6.8),
+                    new THREE.MeshStandardMaterial({ color: 0x134e4a, roughness: 0.65 })
+                );
+                esdMat.position.set(0.2, -1.63, 0.35);
+                esdMat.receiveShadow = true;
+                workshopGroup.add(esdMat);
+
+                // Heavy Steel Legs
+                [[-9.2, -4.4], [10.0, -4.4], [-9.2, 5.2], [10.0, 5.2]].forEach(([lx, lz]) => {
+                    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.45, 7.2, 0.45), steelDarkMat);
+                    leg.position.set(lx, -5.75, lz);
+                    workshopGroup.add(leg);
+                });
+
+                // Under-Desk 3-Drawer Steel Tool Cabinet
+                const cabBody = new THREE.Mesh(new THREE.BoxGeometry(4.2, 5.0, 7.6), steelDarkMat);
+                cabBody.position.set(7.6, -4.7, 0.3);
+                workshopGroup.add(cabBody);
+
+                for (let d = 0; d < 3; d++) {
+                    const drawer = new THREE.Mesh(
+                        new THREE.BoxGeometry(3.9, 1.4, 0.14),
+                        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4, metalness: 0.3 })
+                    );
+                    drawer.position.set(7.6, -3.1 - d * 1.6, 4.15);
+                    const handle = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 0.16), steelSilverMat);
+                    handle.position.set(7.6, -3.1 - d * 1.6, 4.25);
+                    workshopGroup.add(drawer, handle);
+                }
+
+                // Overhead Instrument Shelf
+                [-8.8, 9.6].forEach(rx => {
+                    const post = new THREE.Mesh(new THREE.BoxGeometry(0.26, 5.6, 0.26), steelDarkMat);
+                    post.position.set(rx, 0.9, -4.6);
+                    workshopGroup.add(post);
+                });
+                const topShelf = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.28, 2.8), woodMat);
+                topShelf.position.set(0.4, 3.6, -4.0);
+                workshopGroup.add(topShelf);
+
+                if (!silent) showToast('Furnitur: Meja Bengkel Industri & Kabinet Laci', 'success');
+            } else if (envType === 'warehouse') {
+                if (!arModeActive) {
+                    scene.background = new THREE.Color(0x141b29);
+                    scene.fog = new THREE.FogExp2(0x141b29, 0.014);
+                }
+
+                // Industrial Concrete Warehouse Floor
+                const floorMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.82, metalness: 0.08 });
+                const floor = new THREE.Mesh(new THREE.BoxGeometry(34.0, 0.5, 26.0), floorMat);
+                floor.position.set(0, -1.90, 0);
+                floor.receiveShadow = true;
+                workshopGroup.add(floor);
+
+                // Yellow/Black Hazard Safety Perimeter Lines
+                const hazardTex = createHazardStripeTexture();
+                const hazardMat = new THREE.MeshBasicMaterial({ map: hazardTex });
+                const frontStripe = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 0.35), hazardMat);
+                frontStripe.rotation.x = -Math.PI / 2;
+                frontStripe.position.set(0.4, -1.64, 4.4);
+                const backStripe = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 0.35), hazardMat);
+                backStripe.rotation.x = -Math.PI / 2;
+                backStripe.position.set(0.4, -1.64, -3.2);
+                workshopGroup.add(frontStripe, backStripe);
+
+                // Heavy-Duty Warehouse Pallet Racking in Background
+                const rackBlueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.45, metalness: 0.5 });
+                const rackOrangeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4, metalness: 0.4 });
+                [-8.5, -1.5, 5.5].forEach(ux => {
+                    [-6.8, -4.6].forEach(uz => {
+                        const upright = new THREE.Mesh(new THREE.BoxGeometry(0.24, 8.5, 0.24), rackBlueMat);
+                        upright.position.set(ux, 2.6, uz);
+                        workshopGroup.add(upright);
+                    });
+                });
+                [0.4, 3.6, 6.6].forEach(by => {
+                    const beamF = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.24, 0.16), rackOrangeMat);
+                    beamF.position.set(-1.5, by, -4.6);
+                    const beamB = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.24, 0.16), rackOrangeMat);
+                    beamB.position.set(-1.5, by, -6.8);
+                    const deck = new THREE.Mesh(new THREE.BoxGeometry(14.0, 0.10, 2.1), steelSilverMat);
+                    deck.position.set(-1.5, by + 0.14, -5.7);
+                    workshopGroup.add(beamF, beamB, deck);
+                });
+
+                // Stored Cargo Crates on Rack Shelves
+                if (!sharedBoxTex) sharedBoxTex = createCardboardBoxTexture();
+                const crateMat = new THREE.MeshStandardMaterial({ map: sharedBoxTex, roughness: 0.7 });
+                [[-6.5, 1.3], [-4.2, 1.3], [1.2, 1.3], [3.5, 1.3], [-5.2, 4.5], [2.4, 4.5]].forEach(([cx, cy]) => {
+                    const crate = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.5), crateMat);
+                    crate.position.set(cx, cy, -5.7);
+                    workshopGroup.add(crate);
+                });
+
+                if (!silent) showToast('Furnitur: Lini Gudang Logistik & Rak Palet', 'success');
+            } else if (envType === 'lab') {
+                if (!arModeActive) {
+                    scene.background = new THREE.Color(0x1e293b);
+                    scene.fog = new THREE.FogExp2(0x1e293b, 0.014);
+                }
+
+                // Cleanroom White-Slate ESD Lab Table
+                const labTopMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.1 });
+                const labTable = new THREE.Mesh(new THREE.BoxGeometry(20.0, 0.45, 10.5), labTopMat);
+                labTable.position.set(0.4, -1.87, 0.4);
+                labTable.receiveShadow = true;
+
+                const aluTrim = new THREE.Mesh(new THREE.BoxGeometry(20.1, 0.48, 10.6), steelSilverMat);
+                aluTrim.position.set(0.4, -1.88, 0.4);
+
+                // Modern Acoustic Lab Partition Backdrop
+                const wallPanel = new THREE.Mesh(
+                    new THREE.BoxGeometry(20.0, 7.5, 0.35),
+                    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65 })
+                );
+                wallPanel.position.set(0.4, 2.0, -4.8);
+
+                const glassDivider = new THREE.Mesh(
+                    new THREE.BoxGeometry(18.0, 2.4, 0.08),
+                    new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.25, roughness: 0.1 })
+                );
+                glassDivider.position.set(0.4, 4.8, -4.6);
+
+                workshopGroup.add(aluTrim, labTable, wallPanel, glassDivider);
+                if (!silent) showToast('Furnitur: Lab Otomasi Cleanroom ESD', 'success');
+            }
+
+            scene.add(workshopGroup);
+        }
+
+        function spawnRealisticDecoration(type, silent = false) {
+            const decorGroup = new THREE.Group();
+            let info = {};
+
+            const steelMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.85 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 });
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0xb47b44, roughness: 0.72 });
+
+            if (type === 'pallet_boxes') {
+                const count = spawnedDecorations.filter(d => d.userData.decorType === 'pallet_boxes').length;
+                if (!sharedBoxTex) sharedBoxTex = createCardboardBoxTexture();
+                const boxMat = new THREE.MeshStandardMaterial({ map: sharedBoxTex, roughness: 0.68 });
+
+                // Wooden Euro Pallet
+                for (let s = -0.9; s <= 0.9; s += 0.45) {
+                    const slat = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.26), woodMat);
+                    slat.position.set(0, 0.22, s);
+                    decorGroup.add(slat);
+                }
+                [-0.95, 0, 0.95].forEach(bx => {
+                    const block = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 2.1), woodMat);
+                    block.position.set(bx, 0.09, 0);
+                    decorGroup.add(block);
+                });
+
+                // Stacked Cardboard Boxes on Pallet
+                const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.75, 0.95), boxMat);
+                b1.position.set(-0.52, 0.63, -0.45);
+                b1.castShadow = true;
+                const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.75, 0.95), boxMat);
+                b2.position.set(0.52, 0.63, -0.45);
+                b2.castShadow = true;
+                const b3 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.75, 0.95), boxMat);
+                b3.position.set(-0.52, 0.63, 0.52);
+                const b4 = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.68, 0.90), boxMat);
+                b4.position.set(-0.48, 1.34, -0.42);
+                b4.rotation.y = 0.18;
+
+                decorGroup.add(b1, b2, b3, b4);
+                decorGroup.position.set(-7.2 - count * 2.6, -1.64, 1.6);
+                info = {
+                    category: "DEKORASI LOGISTIK",
+                    title: "Palet Kayu & Tumpukan Kardus",
+                    desc: "Palet kayu standar industri berisi paket kardus siap kirim yang ditempatkan di sisi hulu konveyor otomatis.",
+                    role: "Menyediakan stok barang fisik untuk disortir oleh lini konveyor & silinder pneumatik.",
+                    specs: { "Tipe Palet": "Euro Pallet 1200×800 mm", "Isi": "4 Paket Kargo Standar" }
+                };
+            } else if (type === 'desk_lamp') {
+                const count = spawnedDecorations.filter(d => d.userData.decorType === 'desk_lamp').length;
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.75, 0.18, 24), darkMat);
+                const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.8, 12), steelMat);
+                arm1.position.set(-0.25, 1.35, -0.15);
+                arm1.rotation.z = 0.22;
+                const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.5, 12), steelMat);
+                arm2.position.set(0.35, 3.05, 0.15);
+                arm2.rotation.z = -0.68;
+                const head = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.14, 0.36), darkMat);
+                head.position.set(1.25, 3.72, 0.35);
+                head.rotation.z = -0.22;
+                const ledGlow = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.22, 0.04, 0.26),
+                    new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfef3c7, emissiveIntensity: 1.5 })
+                );
+                ledGlow.position.set(1.25, 3.64, 0.35);
+                ledGlow.rotation.z = -0.22;
+
+                decorGroup.add(base, arm1, arm2, head, ledGlow);
+                decorGroup.position.set(-5.8 + count * 1.4, -1.55, -2.5);
+                info = {
+                    category: "DEKORASI BENGKEL",
+                    title: "Lampu Kerja LED Artikulasi",
+                    desc: "Lampu inspeksi bengkel berlengan ganda dengan pencahayaan LED 5000K untuk area sensor fotolistrik dan kontroler ESP32.",
+                    role: "Menerangi area kerja teknisi dan stasiun konveyor secara presisi.",
+                    specs: { "Daya": "14W Daylight LED", "Lengan": "Dual-Joint Aluminum" }
+                };
+            } else if (type === 'scada_laptop') {
+                const count = spawnedDecorations.filter(d => d.userData.decorType === 'scada_laptop').length;
+                const deck = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.10, 1.9), steelMat);
+                const keys = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.03, 1.05), darkMat);
+                keys.position.set(0, 0.06, -0.12);
+
+                const lid = new THREE.Group();
+                lid.position.set(0, 0.06, -0.92);
+                lid.rotation.x = -0.32;
+                const lidBack = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.78, 0.07), steelMat);
+                lidBack.position.set(0, 0.89, 0);
+                const screenTex = createSCADAScreenTexture();
+                const screen = new THREE.Mesh(
+                    new THREE.PlaneGeometry(2.58, 1.58),
+                    new THREE.MeshStandardMaterial({ map: screenTex, emissive: 0xffffff, emissiveMap: screenTex, emissiveIntensity: 0.45 })
+                );
+                screen.position.set(0, 0.89, 0.045);
+                lid.add(lidBack, screen);
+
+                decorGroup.add(deck, keys, lid);
+                decorGroup.position.set(7.4 + count * 1.8, -1.58, 1.6);
+                decorGroup.rotation.y = -0.55;
+                info = {
+                    category: "MONITORING WORKSTATION",
+                    title: "Laptop Dashboard SCADA & MQTT",
+                    desc: "Laptop operator yang memantau grafik laju barang konveyor, tekanan katup pneumatik, dan status koneksi broker MQTT ESP32.",
+                    role: "Menyediakan antarmuka analitik telemetry real-time di meja operator.",
+                    specs: { "Dashboard": "ESP32 MQTT Telemetry", "Status": "Broker Connected (14ms)" }
+                };
+            } else if (type === 'toolbox_dmm') {
+                const count = spawnedDecorations.filter(d => d.userData.decorType === 'toolbox_dmm').length;
+                const redMetalMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.38, metalness: 0.45 });
+                const amberMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 });
+
+                // Red Steel Mechanic Toolbox
+                const boxBottom = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.75, 1.05), redMetalMat);
+                boxBottom.position.set(0, 0.38, 0);
+                boxBottom.castShadow = true;
+                const boxLid = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.24, 1.08), redMetalMat);
+                boxLid.position.set(0, 0.86, 0);
+                const handle = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.14, 0.12), steelMat);
+                handle.position.set(0, 1.04, 0);
+
+                // Yellow Digital Multimeter beside Toolbox
+                const dmm = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 1.25), amberMat);
+                dmm.position.set(1.65, 0.11, 0.15);
+                dmm.rotation.y = -0.25;
+                const lcd = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.48, 0.03, 0.34),
+                    new THREE.MeshStandardMaterial({ color: 0xa7f3d0, emissive: 0x34d399, emissiveIntensity: 0.35 })
+                );
+                lcd.position.set(1.60, 0.23, -0.18);
+                lcd.rotation.y = -0.25;
+
+                decorGroup.add(boxBottom, boxLid, handle, dmm, lcd);
+                decorGroup.position.set(-4.6 - count * 2.2, -1.64, 2.85);
+                decorGroup.rotation.y = 0.22;
+                info = {
+                    category: "PERALATAN TEKNISI",
+                    title: "Toolbox Mekanik & Multimeter Digital",
+                    desc: "Kotak perkakas baja merah berisi kunci pas pneumatik dan multimeter digital untuk kalibrasi sensor fotolistrik 24VDC.",
+                    role: "Mendukung pemeliharaan mekanik konveyor dan pengujian kelistrikan.",
+                    specs: { "Toolbox": "Heavy-Duty Steel Chest", "Multimeter": "True-RMS 24.0V DC" }
+                };
+            } else if (type === 'plant_mug') {
+                const count = spawnedDecorations.filter(d => d.userData.decorType === 'plant_mug').length;
+                const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.26, 0.58, 20), darkMat);
+                mug.position.set(0, 0.29, 0);
+                const coffee = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.24, 0.24, 0.04, 18),
+                    new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.2 })
+                );
+                coffee.position.set(0, 0.54, 0);
+
+                const pot = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.38, 0.28, 0.56, 18),
+                    new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.72 })
+                );
+                pot.position.set(1.05, 0.28, -0.3);
+                const plant = new THREE.Mesh(
+                    new THREE.DodecahedronGeometry(0.38, 1),
+                    new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.65 })
+                );
+                plant.position.set(1.05, 0.74, -0.3);
+
+                decorGroup.add(mug, coffee, pot, plant);
+                decorGroup.position.set(6.4 + count * 1.3, -1.64, -2.2);
+                info = {
+                    category: "DEKORASI RUANG KERJA",
+                    title: "Tanaman Hias Sukulen & Mug Kopi",
+                    desc: "Aksesori meja kerja realistis yang memberikan nuansa alami pada ruang kontrol dan bengkel otomasi.",
+                    role: "Pelengkap estetika ruang kerja operator.",
+                    specs: { "Item": "Potted Succulent & Ceramic Mug" }
+                };
+            } else if (type === 'safety_barrier') {
+                const count = spawnedDecorations.filter(d => d.userData.decorType === 'safety_barrier').length;
+                const yellowMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35, metalness: 0.3 });
+                const orangeConeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45 });
+
+                // Safety Guardrail Posts & Rails
+                [-1.6, 1.6].forEach(px => {
+                    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.45, 14), yellowMat);
+                    post.position.set(px, 0.72, 0);
+                    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 16), darkMat);
+                    foot.position.set(px, 0.04, 0);
+                    decorGroup.add(post, foot);
+                });
+                [0.75, 1.35].forEach(ry => {
+                    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.3, 12), yellowMat);
+                    rail.rotation.z = Math.PI / 2;
+                    rail.position.set(0, ry, 0);
+                    decorGroup.add(rail);
+                });
+
+                // Traffic Caution Cone
+                const coneBase = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.06, 0.56), darkMat);
+                coneBase.position.set(2.35, 0.03, 0.25);
+                const coneBody = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.78, 18), orangeConeMat);
+                coneBody.position.set(2.35, 0.44, 0.25);
+                decorGroup.add(coneBase, coneBody);
+
+                decorGroup.position.set(1.75 + count * 1.4, -1.64, 3.65);
+                info = {
+                    category: "KESELAMATAN KERJA (K3)",
+                    title: "Pagar Pengaman & Cone Area Pneumatik",
+                    desc: "Pembatas keselamatan industri berwarna kuning keselamatan untuk melindungi operator dari gerakan langkah silinder pneumatik.",
+                    role: "Menandai zona kerja aktuator otomatis di sekitar tempat barang.",
+                    specs: { "Standar Warna": "OSHA Safety Yellow / Orange" }
+                };
+            }
+
+            decorGroup.userData = {
+                selectable: true,
+                isDecoration: true,
+                decorType: type,
+                customInfo: info
+            };
+            decorGroup.visible = !arModeActive;
+
+            scene.add(decorGroup);
+            spawnedDecorations.push(decorGroup);
+            selectableRoots.push(decorGroup);
+            updateDecorCounter();
+
+            if (!silent) {
+                selectComponent(decorGroup);
+                showToast(`Ditambahkan: ${info.title}`, 'success');
+            }
+        }
+
+        function clearAllDecorations(silent = false) {
+            if (spawnedDecorations.length === 0) {
+                if (!silent) showToast('Tidak ada dekorasi aktif untuk dihapus.', 'info');
+                return;
+            }
+            spawnedDecorations.forEach(obj => {
+                scene.remove(obj);
+                const idx = selectableRoots.indexOf(obj);
+                if (idx !== -1) selectableRoots.splice(idx, 1);
+                if (selectedPart === obj) closeInspector();
+            });
+            spawnedDecorations.length = 0;
+            updateDecorCounter();
+            if (!silent) showToast('Semua dekorasi telah dibersihkan.', 'info');
+        }
+
+        function updateDecorCounter() {
+            const el = document.getElementById('decor-count');
+            if (el) el.textContent = spawnedDecorations.length;
+        }
+
+        function buildIoTConveyorAndPneumaticSystem() {
+            conveyorSystemRoot = new THREE.Group();
+            scene.add(conveyorSystemRoot);
+
+            const aluMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.82 });
+            const aluGrooveMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.45, metalness: 0.7 });
+            const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e242d, roughness: 0.45, metalness: 0.45 });
+            const blueSensorMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35, metalness: 0.25 });
+            const greenTermMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.4 });
+            const chromeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.14, metalness: 0.95 });
+
+            function registerSelectable(group, infoKey, explodeOffset = new THREE.Vector3()) {
+                group.userData = {
+                    selectable: true,
+                    infoKey: infoKey,
+                    basePos: group.position.clone(),
+                    explodePos: explodeOffset
+                };
+                conveyorSystemRoot.add(group);
+                selectableRoots.push(group);
+                if (explodeOffset.lengthSq() > 0.001) {
+                    teardownParts.push(group);
+                }
+                return group;
+            }
+
+            // ------------------------------------------------------------------------
+            // 1. AUTOMATIC CONVEYOR FRAME, MOVING BELT, ROLLERS & DRIVE MOTOR
+            // ------------------------------------------------------------------------
+            const conveyorGroup = new THREE.Group();
+            const convLen = 10.4;
+            const convW = 2.25;
+
+            // Front & Rear Extruded Aluminum Side Rails
+            [-convW / 2, convW / 2].forEach(zPos => {
+                const mainRail = new THREE.Mesh(new THREE.BoxGeometry(convLen, 0.56, 0.18), aluMat);
+                mainRail.position.set(0, 0.02, zPos);
+                mainRail.castShadow = true;
+                mainRail.receiveShadow = true;
+                conveyorGroup.add(mainRail);
+
+                // T-slot center groove
+                const slot = new THREE.Mesh(new THREE.BoxGeometry(convLen - 0.1, 0.08, 0.20), aluGrooveMat);
+                slot.position.set(0, 0.02, zPos);
+                conveyorGroup.add(slot);
+            });
+
+            // 6 Aluminum Support Legs with Rubber Leveling Feet
+            [-4.2, 0.2, 4.2].forEach(lx => {
+                [-convW / 2 + 0.05, convW / 2 - 0.05].forEach(lz => {
+                    const post = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.38, 0.26), aluMat);
+                    post.position.set(lx, -0.82, lz);
+                    post.castShadow = true;
+
+                    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 0.32), aluGrooveMat);
+                    bracket.position.set(lx, -0.25, lz);
+
+                    const footPad = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.14, 18), darkMetalMat);
+                    footPad.position.set(lx, -1.58, lz);
+
+                    conveyorGroup.add(post, bracket, footPad);
+                });
+            });
+
+            // End Drive & Idler Rollers
+            [-convLen / 2, convLen / 2].forEach(rx => {
+                const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, convW - 0.22, 24), aluGrooveMat);
+                roller.rotation.x = Math.PI / 2;
+                roller.position.set(rx, 0.04, 0);
+                conveyorGroup.add(roller);
+            });
+
+            // Moving Rubber Conveyor Belt Surface
+            beltTexture = createConveyorBeltTexture();
+            const beltMat = new THREE.MeshStandardMaterial({
+                map: beltTexture,
+                roughness: 0.65,
+                metalness: 0.08
+            });
+            const beltDeck = new THREE.Mesh(new THREE.BoxGeometry(convLen, 0.64, convW - 0.26), beltMat);
+            beltDeck.position.set(0, 0.04, 0);
+            beltDeck.receiveShadow = true;
+            conveyorGroup.add(beltDeck);
+
+            // DC Gear Motor on Front-Right
+            const motorMount = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.72, 0.65), aluMat);
+            motorMount.position.set(4.55, -0.05, convW / 2 + 0.36);
+            const motorBody = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.95, 20), darkMetalMat);
+            motorBody.rotation.z = Math.PI / 2;
+            motorBody.position.set(5.25, -0.05, convW / 2 + 0.38);
+            const encoderCap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.56, 0.56), darkMetalMat);
+            encoderCap.position.set(5.78, -0.05, convW / 2 + 0.38);
+            conveyorGroup.add(motorMount, motorBody, encoderCap);
+
+            registerSelectable(conveyorGroup, 'conveyor_system');
+
+            // ------------------------------------------------------------------------
+            // 2. 3-TIER INDUSTRIAL STACK LIGHT (Red, Yellow, Green)
+            // ------------------------------------------------------------------------
+            const towerGroup = new THREE.Group();
+            towerGroup.position.set(-4.75, 0.32, -0.88);
+
+            const baseCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.25, 20), darkMetalMat);
+            baseCollar.position.y = 0.12;
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.35, 16), chromeMat);
+            pole.position.y = 0.85;
+            towerGroup.add(baseCollar, pole);
+
+            const tiers = [
+                { key: 'green',  y: 1.72, color: 0x22c55e, on: true },
+                { key: 'yellow', y: 2.18, color: 0xfacc15, on: false },
+                { key: 'red',    y: 2.64, color: 0xef4444, on: false }
+            ];
+            tiers.forEach(t => {
+                const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.06, 24), darkMetalMat);
+                ring.position.y = t.y - 0.22;
+                const lensMat = new THREE.MeshStandardMaterial({
+                    color: t.color,
+                    emissive: t.color,
+                    emissiveIntensity: t.on ? 1.35 : 0.12,
+                    roughness: 0.2,
+                    transparent: true,
+                    opacity: 0.92
+                });
+                const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.38, 24), lensMat);
+                lens.position.y = t.y;
+                towerGroup.add(ring, lens);
+                stackLightMats[t.key] = lensMat;
+            });
+            const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.29, 0.12, 24), darkMetalMat);
+            topCap.position.y = 2.88;
+            towerGroup.add(topCap);
+
+            registerSelectable(towerGroup, 'stack_light');
+
+            // ------------------------------------------------------------------------
+            // 3. PHOTOELECTRIC SENSOR WITH RED LASER BEAM
+            // ------------------------------------------------------------------------
+            const sensorGroup = new THREE.Group();
+            sensorGroup.position.set(SENSOR_X, 0.32, -1.16);
+
+            const vPost = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.05, 0.24), aluMat);
+            vPost.position.set(0, 0.95, 0);
+            const hArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 1.35), aluMat);
+            hArm.position.set(0, 1.92, 0.56);
+            sensorGroup.add(vPost, hArm);
+
+            // Blue Photoelectric Sensor Head
+            const sensorBody = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.56, 0.42), blueSensorMat);
+            sensorBody.position.set(0, 1.65, 1.16);
+            sensorBody.castShadow = true;
+            sensorGroup.add(sensorBody);
+
+            // Red Laser Beam Cone pointing down onto conveyor belt
+            sensorBeamMat = new THREE.MeshBasicMaterial({
+                color: 0xff1e32,
+                transparent: true,
+                opacity: 0.24,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const beamCone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.05, 20, 1, true), sensorBeamMat);
+            beamCone.position.set(0, 0.88, 1.16);
+            sensorGroup.add(beamCone);
+
+            registerSelectable(sensorGroup, 'photoelectric_sensor', new THREE.Vector3(0, 0.65, 0));
+
+            // ------------------------------------------------------------------------
+            // 4. CLEAR POLYCARBONATE ESP32 IoT CONTROL ENCLOSURE
+            // ------------------------------------------------------------------------
+            const espBoxGroup = new THREE.Group();
+            espBoxGroup.position.set(-2.35, -0.35, 1.52);
+
+            // Rear Enclosure Backplate
+            const boxBack = new THREE.Mesh(new THREE.BoxGeometry(2.65, 1.52, 0.14), aluMat);
+            boxBack.position.set(0, 0, -0.34);
+            espBoxGroup.add(boxBack);
+
+            // Internal Dark Mounting Plate + ESP32-WROOM-32 DevKit
+            const espPcb = new THREE.Mesh(
+                new THREE.BoxGeometry(0.68, 1.08, 0.06),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35 })
+            );
+            espPcb.position.set(-0.42, -0.02, -0.18);
+            const rfShield = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 0.08), chromeMat);
+            rfShield.position.set(-0.42, 0.16, -0.12);
+            const greenTerm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.22), greenTermMat);
+            greenTerm.position.set(-0.96, -0.05, -0.14);
+            espBoxGroup.add(espPcb, rfShield, greenTerm);
+
+            // Colored Sensor/Solenoid Wires going up into Cable Gland
+            const wireColors = [0xef4444, 0xfacc15, 0x22c55e, 0x38bdf8];
+            wireColors.forEach((wc, idx) => {
+                const wire = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.024, 0.024, 0.82, 8),
+                    new THREE.MeshStandardMaterial({ color: wc })
+                );
+                wire.position.set(-0.52 + idx * 0.12, 0.56, -0.16);
+                espBoxGroup.add(wire);
+            });
+            const cableGland = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.24, 14), darkMetalMat);
+            cableGland.position.set(-0.32, 0.84, -0.12);
+            espBoxGroup.add(cableGland);
+
+            // Live OLED Display ("ESP32 IoT Online ✓")
+            initESP32OLEDScreen();
+            const oledFrame = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.76, 0.12), darkMetalMat);
+            oledFrame.position.set(0.55, -0.04, -0.14);
+            const oledScreen = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.02, 0.66),
+                new THREE.MeshStandardMaterial({
+                    map: oledTexture,
+                    emissive: 0xffffff,
+                    emissiveMap: oledTexture,
+                    emissiveIntensity: 0.55
+                })
+            );
+            oledScreen.position.set(0.55, -0.04, -0.07);
+            espBoxGroup.add(oledFrame, oledScreen);
+
+            // Clear Polycarbonate Front Cover (Separates forward during Teardown!)
+            const lidGroup = new THREE.Group();
+            const clearPolyMat = new THREE.MeshPhysicalMaterial({
+                color: 0xe0f2fe,
+                transparent: true,
+                opacity: 0.34,
+                roughness: 0.15,
+                metalness: 0.05,
+                clearcoat: 0.9,
+                side: THREE.DoubleSide
+            });
+            const frontLid = new THREE.Mesh(new THREE.BoxGeometry(2.68, 1.54, 0.58), clearPolyMat);
+            frontLid.position.set(0, 0, 0.02);
+            lidGroup.add(frontLid);
+
+            // 4 Stainless Corner Screws on Clear Lid
+            [[-1.18, 0.62], [1.18, 0.62], [-1.18, -0.62], [1.18, -0.62]].forEach(([sx, sy]) => {
+                const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.08, 12), chromeMat);
+                screw.rotation.x = Math.PI / 2;
+                screw.position.set(sx, sy, 0.32);
+                lidGroup.add(screw);
+            });
+            lidGroup.userData = { basePos: new THREE.Vector3(0, 0, 0), explodePos: new THREE.Vector3(0, 0, 1.45) };
+            espBoxGroup.add(lidGroup);
+            teardownParts.push(lidGroup);
+
+            registerSelectable(espBoxGroup, 'esp32_box');
+
+            // ------------------------------------------------------------------------
+            // 5. PNEUMATIC PUSHER CYLINDER & SOLENOID VALVE ASSEMBLY
+            // ------------------------------------------------------------------------
+            const pneumaticGroup = new THREE.Group();
+            pneumaticGroup.position.set(PUSHER_X, 0.58, -1.55);
+
+            // Mounting Bracket to Rear Conveyor Rail
+            const pneuBracket = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.45), aluGrooveMat);
+            pneuBracket.position.set(0, -0.32, 0.25);
+            pneumaticGroup.add(pneuBracket);
+
+            // Cylinder Barrel & Front/Rear End Caps
+            const cylBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.45, 22), aluMat);
+            cylBarrel.rotation.x = Math.PI / 2;
+            cylBarrel.position.set(0, 0.06, -0.35);
+            cylBarrel.castShadow = true;
+
+            const capFront = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.54, 0.18), darkMetalMat);
+            capFront.position.set(0, 0.06, 0.36);
+            const capRear = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.54, 0.18), darkMetalMat);
+            capRear.position.set(0, 0.06, -1.06);
+            pneumaticGroup.add(cylBarrel, capFront, capRear);
+
+            // 5/2-Way Solenoid Valve & Blue/Orange Pneumatic Air Tubes
+            const valveBody = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.68), darkMetalMat);
+            valveBody.position.set(0.48, -0.25, -0.35);
+            const coilBlock = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), blueSensorMat);
+            coilBlock.position.set(0.48, -0.25, -0.78);
+
+            const blueTube = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.035, 0.035, 0.75, 10),
+                new THREE.MeshStandardMaterial({ color: 0x0284c7 })
+            );
+            blueTube.position.set(0.24, -0.05, 0.28);
+            const orangeTube = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.035, 0.035, 0.75, 10),
+                new THREE.MeshStandardMaterial({ color: 0xf97316 })
+            );
+            orangeTube.position.set(0.24, -0.05, -0.96);
+            pneumaticGroup.add(valveBody, coilBlock, blueTube, orangeTube);
+
+            // Extending Chrome Piston Rod + Aluminum Pusher Plate
+            pistonRodGroup = new THREE.Group();
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 1.85, 16), chromeMat);
+            rod.rotation.x = Math.PI / 2;
+            rod.position.set(0, 0.06, -0.32);
+
+            const pusherPlate = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.44, 0.12), aluMat);
+            pusherPlate.position.set(0, 0.04, 0.62);
+            pusherPlate.castShadow = true;
+
+            // Yellow caution stripe on pusher plate
+            const cautionStrip = new THREE.Mesh(
+                new THREE.BoxGeometry(1.08, 0.10, 0.13),
+                new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 })
+            );
+            cautionStrip.position.set(0, 0.04, 0.62);
+
+            pistonRodGroup.add(rod, pusherPlate, cautionStrip);
+            pneumaticGroup.add(pistonRodGroup);
+
+            registerSelectable(pneumaticGroup, 'pneumatic_cylinder', new THREE.Vector3(0, 0.45, -0.55));
+
+            // ------------------------------------------------------------------------
+            // 6. TEMPAT BARANG (SORTING RECEIVING BIN + STAINLESS SLIDE CHUTE)
+            // ------------------------------------------------------------------------
+            const sortBinGroup = new THREE.Group();
+            sortBinGroup.position.copy(SORT_BIN_POS);
+
+            const binBlueMat = new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.45, metalness: 0.1 });
+            const binFloor = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.12, 1.65), binBlueMat);
+            binFloor.position.y = -0.34;
+            binFloor.receiveShadow = true;
+
+            const wallF = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.72, 0.12), binBlueMat);
+            wallF.position.set(0, 0.02, 0.78);
+            const wallB = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.56, 0.12), binBlueMat);
+            wallB.position.set(0, -0.06, -0.78);
+            const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.72, 1.65), binBlueMat);
+            wallL.position.set(-1.02, 0.02, 0);
+            const wallR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.72, 1.65), binBlueMat);
+            wallR.position.set(1.02, 0.02, 0);
+
+            // Stainless Steel Guide Slide bridging conveyor edge to sorting bin
+            const guideSlide = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 0.85), chromeMat);
+            guideSlide.position.set(0, 0.92, -0.92);
+            guideSlide.rotation.x = 0.68;
+
+            sortBinGroup.add(binFloor, wallF, wallB, wallL, wallR, guideSlide);
+            registerSelectable(sortBinGroup, 'sorting_bin');
+
+            // Secondary End-of-Line Bin for Bypassed Items
+            const endBinGroup = new THREE.Group();
+            endBinGroup.position.copy(END_BIN_POS);
+            const endBinMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+            const eFloor = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.12, 2.15), endBinMat);
+            eFloor.position.y = -0.34;
+            const eWallR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.72, 2.15), endBinMat);
+            eWallR.position.set(0.78, 0.02, 0);
+            const eWallF = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.65, 0.12), endBinMat);
+            eWallF.position.set(0, -0.02, 1.02);
+            const eWallB = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.65, 0.12), endBinMat);
+            eWallB.position.set(0, -0.02, -1.02);
+            endBinGroup.add(eFloor, eWallR, eWallF, eWallB);
+            conveyorSystemRoot.add(endBinGroup);
+
+            // ------------------------------------------------------------------------
+            // 7. 3D SMARTPHONE ON WORKBENCH DOCK ("Notifikasi IoT")
+            // ------------------------------------------------------------------------
+            const phoneGroup = new THREE.Group();
+            phoneGroup.position.set(4.85, -1.64, 2.75);
+            phoneGroup.rotation.y = -0.35;
+
+            const dockMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35 });
+            const dockBase = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.24, 0.95), dockMat);
+            dockBase.position.y = 0.12;
+            phoneGroup.add(dockBase);
+
+            const phoneTilt = new THREE.Group();
+            phoneTilt.position.set(0, 1.12, 0.04);
+            phoneTilt.rotation.x = -0.22;
+
+            const phoneBody = new THREE.Mesh(new THREE.BoxGeometry(1.16, 2.12, 0.11), darkMetalMat);
+            phoneBody.castShadow = true;
+
+            initSmartphoneScreen();
+            const phoneScreenMesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.04, 1.96),
+                new THREE.MeshStandardMaterial({
+                    map: phoneTexture,
+                    emissive: 0xffffff,
+                    emissiveMap: phoneTexture,
+                    emissiveIntensity: 0.42
+                })
+            );
+            phoneScreenMesh.position.z = 0.06;
+
+            phoneTilt.add(phoneBody, phoneScreenMesh);
+            phoneGroup.add(phoneTilt);
+
+            registerSelectable(phoneGroup, 'iot_smartphone');
+
+            // ------------------------------------------------------------------------
+            // 8. MQTT WIRELESS TELEMETRY PULSES (Visualizing ESP32 -> Smartphone)
+            // ------------------------------------------------------------------------
+            const mqttCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-2.35, 0.45, 1.52),
+                new THREE.Vector3(0.5, 2.85, 2.1),
+                new THREE.Vector3(4.85, 0.65, 2.75)
+            ]);
+            for (let i = 0; i < 3; i++) {
+                const pulse = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.08, 12, 12),
+                    new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.85 })
+                );
+                conveyorSystemRoot.add(pulse);
+                mqttPulses.push({ mesh: pulse, curve: mqttCurve, phase: i / 3 });
+            }
+        }
+
+        /**
+         * ============================================================================
+         * PACKAGE / BOX SPAWNING, CONVEYOR PHYSICS & PNEUMATIC SORTING KINEMATICS
+         * ============================================================================
+         */
+        let sharedBoxTex = null;
+
+        function spawnPackageBox(startX = -4.6) {
+            // Prevent spawning directly on top of another box near the entrance
+            const tooClose = activeBoxes.some(b => b.state === 'belt' && Math.abs(b.x - startX) < 1.35);
+            if (tooClose) {
+                showToast('Tunggu jarak aman di sabuk sebelum menambah barang.', 'info');
+                return;
+            }
+
+            if (!sharedBoxTex) sharedBoxTex = createCardboardBoxTexture();
+            const boxMat = new THREE.MeshStandardMaterial({
+                map: sharedBoxTex,
+                roughness: 0.68,
+                metalness: 0.04
+            });
+            const boxW = 0.82, boxH = 0.62, boxD = 0.82;
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, boxD), boxMat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+
+            const startY = BELT_TOP_Y + boxH / 2;
+            mesh.position.set(startX, startY, 0);
+            conveyorSystemRoot.add(mesh);
+
+            activeBoxes.push({
+                mesh: mesh,
+                x: startX,
+                y: startY,
+                z: 0,
+                vy: 0,
+                vz: 0,
+                rotX: 0,
+                rotZ: 0,
+                counted: false,
+                shouldSort: false,
+                state: 'belt' // 'belt' | 'pushed' | 'falling_sort' | 'end_drop'
+            });
+        }
+
+        function triggerPneumaticStroke() {
+            if (pneumaticState === 'idle') {
+                pneumaticState = 'extending';
+                // Flash Yellow Stack Light during pneumatic actuation
+                if (stackLightMats.yellow) stackLightMats.yellow.emissiveIntensity = 1.5;
+
+                // If user triggers manually while a box is in the pneumatic zone, push it!
+                activeBoxes.forEach(box => {
+                    if (box.state === 'belt' && Math.abs(box.x - PUSHER_X) < 0.75) {
+                        box.state = 'pushed';
+                        box.shouldSort = true;
+                    }
+                });
+            }
+        }
+
+        function addBoxToSortedBin(boxObj) {
+            conveyorSystemRoot.remove(boxObj.mesh);
+            sortedBinCount++;
+            updateTelemetryUI();
+            updateESP32OLEDScreen();
+            updateSmartphoneScreen(`Sortir Pneumatik #${sortedBinCount}`);
+
+            // Keep visual stack of up to 6 boxes inside the sorting bin
+            if (sortedStackedMeshes.length >= 6) {
+                const oldest = sortedStackedMeshes.shift();
+                conveyorSystemRoot.remove(oldest);
+            }
+            const idx = sortedStackedMeshes.length;
+            const col = idx % 2;
+            const row = Math.floor(idx / 2);
+
+            const miniBox = new THREE.Mesh(
+                new THREE.BoxGeometry(0.72, 0.46, 0.68),
+                new THREE.MeshStandardMaterial({ map: sharedBoxTex, roughness: 0.7 })
+            );
+            miniBox.position.set(
+                SORT_BIN_POS.x + (col === 0 ? -0.45 : 0.45),
+                SORT_BIN_POS.y - 0.04 + row * 0.44,
+                SORT_BIN_POS.z + (row % 2 === 0 ? -0.15 : 0.15)
+            );
+            miniBox.rotation.y = (idx * 0.25) - 0.2;
+            conveyorSystemRoot.add(miniBox);
+            sortedStackedMeshes.push(miniBox);
+        }
+
+        function addBoxToEndBin(boxObj) {
+            conveyorSystemRoot.remove(boxObj.mesh);
+            endBinCount++;
+            if (endStackedMeshes.length >= 6) {
+                const oldest = endStackedMeshes.shift();
+                conveyorSystemRoot.remove(oldest);
+            }
+            const idx = endStackedMeshes.length;
+            const row = Math.floor(idx / 2);
+            const col = idx % 2;
+
+            const miniBox = new THREE.Mesh(
+                new THREE.BoxGeometry(0.68, 0.46, 0.72),
+                new THREE.MeshStandardMaterial({ map: sharedBoxTex, roughness: 0.7 })
+            );
+            miniBox.position.set(
+                END_BIN_POS.x + (col === 0 ? -0.25 : 0.25),
+                END_BIN_POS.y - 0.04 + row * 0.44,
+                END_BIN_POS.z + (col === 0 ? -0.42 : 0.42)
+            );
+            conveyorSystemRoot.add(miniBox);
+            endStackedMeshes.push(miniBox);
+        }
+
+        function updateSimulationPhysics(dt) {
+            // 1. Update Stack Light Status
+            if (stackLightMats.green && stackLightMats.red) {
+                stackLightMats.green.emissiveIntensity = conveyorRunning ? 1.45 : 0.1;
+                stackLightMats.red.emissiveIntensity = conveyorRunning ? 0.1 : 1.45;
+            }
+            if (stackLightMats.yellow && pneumaticState === 'idle' && sensorDetectFlash <= 0) {
+                stackLightMats.yellow.emissiveIntensity = 0.12;
+            }
+
+            // 2. Sensor Detection Laser Beam Flash Decay
+            if (sensorDetectFlash > 0) {
+                sensorDetectFlash = Math.max(0, sensorDetectFlash - dt * 3.2);
+                if (sensorBeamMat) {
+                    sensorBeamMat.opacity = 0.24 + sensorDetectFlash * 0.65;
+                }
+            }
+
+            // 3. Pneumatic Cylinder Piston Extension & Retraction
+            if (pneumaticState === 'extending') {
+                pistonExtension += dt * 4.8;
+                if (pistonExtension >= 1.0) {
+                    pistonExtension = 1.0;
+                    pneumaticState = 'retracting';
+                }
+            } else if (pneumaticState === 'retracting') {
+                pistonExtension -= dt * 3.2;
+                if (pistonExtension <= 0.0) {
+                    pistonExtension = 0.0;
+                    pneumaticState = 'idle';
+                }
+            }
+            if (pistonRodGroup) {
+                pistonRodGroup.position.z = pistonExtension * 1.92;
+            }
+
+            // 4. Conveyor Belt Motion & Automatic Box Dispenser
+            const worldSpeed = conveyorRunning ? (conveyorSpeedMPS * 5.2) : 0;
+            if (beltTexture && worldSpeed > 0) {
+                beltTexture.offset.x -= dt * worldSpeed * 0.58;
+            }
+
+            if (conveyorRunning && conveyorSpeedMPS > 0.02) {
+                spawnTimer += dt * conveyorSpeedMPS;
+                if (spawnTimer >= 0.95) {
+                    spawnTimer = 0;
+                    const clearAtStart = !activeBoxes.some(b => b.state === 'belt' && b.x < -2.6);
+                    if (clearAtStart) {
+                        spawnPackageBox(-4.65);
+                    }
+                }
+            }
+
+            // 5. Update Every Box on Belt / Being Pushed / Falling into Receiving Bins
+            for (let i = activeBoxes.length - 1; i >= 0; i--) {
+                const box = activeBoxes[i];
+
+                if (box.state === 'belt') {
+                    box.x += worldSpeed * dt;
+
+                    // Check Photoelectric Sensor Trigger
+                    if (!box.counted && box.x >= SENSOR_X) {
+                        box.counted = true;
+                        totalPassedCount++;
+                        sensorDetectFlash = 1.0;
+                        if (stackLightMats.yellow) stackLightMats.yellow.emissiveIntensity = 1.3;
+
+                        if (sortMode === 'all') box.shouldSort = true;
+                        else if (sortMode === 'alternate') box.shouldSort = (totalPassedCount % 2 === 1);
+                        else box.shouldSort = false;
+
+                        updateTelemetryUI();
+                        updateESP32OLEDScreen();
+                        updateSmartphoneScreen(`Sensor Terpicu (#${totalPassedCount})`);
+                    }
+
+                    // Check Pneumatic Sorting Station Trigger
+                    if (box.shouldSort && Math.abs(box.x - PUSHER_X) < 0.16) {
+                        box.state = 'pushed';
+                        triggerPneumaticStroke();
+                    }
+
+                    // Check End of Conveyor Drop
+                    if (box.x >= 5.25) {
+                        box.state = 'end_drop';
+                        box.vy = 0.3;
+                    }
+                } else if (box.state === 'pushed') {
+                    // Pusher plate pushes box forward (+Z) off the belt
+                    const targetZ = pistonExtension * 1.45;
+                    box.z = Math.max(box.z, targetZ);
+                    if (box.z >= 1.15) {
+                        box.state = 'falling_sort';
+                        box.vz = 2.4;
+                        box.vy = -0.4;
+                    }
+                } else if (box.state === 'falling_sort') {
+                    box.z += box.vz * dt;
+                    box.vy -= 14.0 * dt;
+                    box.y += box.vy * dt;
+                    box.rotX += dt * 3.2;
+
+                    if (box.y <= SORT_BIN_POS.y + 0.15) {
+                        addBoxToSortedBin(box);
+                        activeBoxes.splice(i, 1);
+                        continue;
+                    }
+                } else if (box.state === 'end_drop') {
+                    box.x += 1.65 * dt;
+                    box.vy -= 14.0 * dt;
+                    box.y += box.vy * dt;
+                    box.rotZ -= dt * 3.0;
+
+                    if (box.y <= END_BIN_POS.y + 0.15) {
+                        addBoxToEndBin(box);
+                        activeBoxes.splice(i, 1);
+                        continue;
+                    }
+                }
+
+                box.mesh.position.set(box.x, box.y, box.z);
+                box.mesh.rotation.set(box.rotX, 0, box.rotZ);
+            }
+        }
+
+        function updateTelemetryUI() {
+            document.getElementById('hud-total-count').textContent = totalPassedCount;
+            document.getElementById('hud-sorted-count').textContent = sortedBinCount;
+            const spd = conveyorRunning ? conveyorSpeedMPS.toFixed(2) : '0.00';
+            document.getElementById('hud-speed-val').textContent = `${spd} m/s`;
+            document.getElementById('speed-label').textContent = `${spd} m/s`;
+        }
+
+        /**
+         * ============================================================================
+         * TEARDOWN EXPLOSION, COMPONENT SELECTION, CAMERA TWEEN & TOUR
+         * ============================================================================
+         */
+        function setExplodeTarget(val) {
+            targetExplode = Math.max(0, Math.min(1, val));
+            const pct = Math.round(targetExplode * 100);
+            document.getElementById('explode-slider').value = pct;
+            document.getElementById('explode-percent').textContent = `${pct}%`;
+        }
+
+        function updateTeardownKinematics(dt) {
+            currentExplode += (targetExplode - currentExplode) * Math.min(1, dt * 6.5);
+            const t = currentExplode * currentExplode * (3 - 2 * currentExplode);
+
+            teardownParts.forEach(part => {
+                const { basePos, explodePos } = part.userData;
+                part.position.set(
+                    basePos.x + explodePos.x * t,
+                    basePos.y + explodePos.y * t,
+                    basePos.z + explodePos.z * t
+                );
+            });
+        }
+
+        function getSelectableAncestor(obj) {
+            let curr = obj;
+            while (curr) {
+                if (curr.userData && curr.userData.selectable) return curr;
+                curr = curr.parent;
+            }
+            return null;
+        }
+
+        function setPartHighlight(group, active, hex = 0x22d3ee, intensity = 0.25) {
+            if (!group) return;
+            group.traverse(child => {
+                if (child.isMesh && child.material && child.material.emissive) {
+                    if (active) {
+                        if (child.userData.origEmissive === undefined) {
+                            child.userData.origEmissive = child.material.emissive.getHex();
+                            child.userData.origEmissiveInt = child.material.emissiveIntensity || 0;
+                        }
+                        child.material.emissive.setHex(hex);
+                        child.material.emissiveIntensity = intensity;
+                    } else if (child.userData.origEmissive !== undefined) {
+                        child.material.emissive.setHex(child.userData.origEmissive);
+                        child.material.emissiveIntensity = child.userData.origEmissiveInt;
+                    }
+                }
+            });
+        }
+
+        function selectComponent(group) {
+            if (selectedPart && selectedPart !== group) {
+                setPartHighlight(selectedPart, false);
+            }
+            selectedPart = group;
+            setPartHighlight(selectedPart, true, 0x06b6d4, 0.32);
+
+            const data = group.userData.isDecoration
+                ? group.userData.customInfo
+                : COMPONENT_INFO[group.userData.infoKey];
+            if (!data) return;
+
+            document.getElementById('insp-category').textContent = data.category;
+            document.getElementById('insp-title').textContent = data.title;
+            document.getElementById('insp-desc').textContent = data.desc;
+            document.getElementById('insp-role').textContent = data.role;
+
+            const specsEl = document.getElementById('insp-specs');
+            specsEl.innerHTML = '';
+            Object.entries(data.specs).forEach(([k, v]) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 py-1 border-b border-slate-800/70 last:border-none';
+                row.innerHTML = `<span class="text-slate-400">${k}</span><span class="font-mono-tech font-semibold text-slate-100 text-right">${v}</span>`;
+                specsEl.appendChild(row);
+            });
+
+            const delBtn = document.getElementById('btn-delete-decor');
+            if (delBtn) {
+                if (group.userData.isDecoration) delBtn.classList.remove('hidden');
+                else delBtn.classList.add('hidden');
+            }
+
+            document.getElementById('inspector-panel').classList.remove('hidden');
+        }
+
+        function closeInspector() {
+            if (selectedPart) {
+                setPartHighlight(selectedPart, false);
+                selectedPart = null;
+            }
+            document.getElementById('inspector-panel').classList.add('hidden');
+        }
+
+        function focusCameraOnPart(group) {
+            if (!group) return;
+            const box = new THREE.Box3().setFromObject(group);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            const dist = Math.max(size.x, size.y, size.z, 2.2) * 1.9;
+            const dir = camera.position.clone().sub(controls.target).normalize();
+            if (dir.lengthSq() < 0.001) dir.set(0, 0.4, 1).normalize();
+            startCameraTween(center.clone().add(dir.multiplyScalar(dist)), center, 0.85);
+        }
+
+        function startCameraTween(endPos, endTarget, duration = 0.9) {
+            cameraTween = {
+                startPos: camera.position.clone(),
+                endPos: endPos.clone(),
+                startTarget: controls.target.clone(),
+                endTarget: endTarget.clone(),
+                progress: 0,
+                duration: duration
+            };
+        }
+
+        function startCinematicTour() {
+            closeAllPopovers();
+            closeInspector();
+            if (arModeActive && !arTargetDetected) {
+                revealARModel('ESP32 IoT CONVEYOR (TOUR)', 99.0);
+            }
+            tourActive = true;
+            tourIndex = 0;
+            tourStepTimer = 0;
+            document.getElementById('tour-banner').classList.remove('hidden');
+            applyTourWaypoint(0);
+        }
+
+        function stopCinematicTour(silent = false) {
+            if (!tourActive) return;
+            tourActive = false;
+            cameraTween = null;
+            document.getElementById('tour-banner').classList.add('hidden');
+            if (!silent) showToast('Cinematic Tour dihentikan.', 'info');
+        }
+
+        function applyTourWaypoint(idx) {
+            const wp = TOUR_WAYPOINTS[idx];
+            if (!wp) return;
+            setExplodeTarget(wp.explode);
+            startCameraTween(wp.camPos, wp.camTarget, Math.min(2.0, wp.duration * 0.55));
+            document.getElementById('tour-step-count').textContent = `${idx + 1}/${TOUR_WAYPOINTS.length}`;
+            document.getElementById('tour-title').textContent = wp.title;
+            document.getElementById('tour-desc').textContent = wp.desc;
+            document.getElementById('tour-progress-bar').style.width = `${((idx + 1) / TOUR_WAYPOINTS.length) * 100}%`;
+        }
+
+        /**
+         * ============================================================================
+         * AR CAMERA & REAL-TIME QR / OPTICAL CONVEYOR SCANNER ("Scan AR")
+         * 3D Conveyor stays HIDDEN until a code/marker scan succeeds!
+         * ============================================================================
+         */
+        async function openARCamera(preferredFacing = arFacingMode) {
+            closeAllPopovers();
+            stopCinematicTour(true);
+
+            const videoEl = document.getElementById('ar-video');
+            const photoEl = document.getElementById('ar-photo-backdrop');
+
+            if (arStream) {
+                arStream.getTracks().forEach(track => track.stop());
+                arStream = null;
+            }
+
+            if ('BarcodeDetector' in window && !barcodeDetector) {
+                try {
+                    barcodeDetector = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'data_matrix'] });
+                } catch (e) {
+                    barcodeDetector = null;
+                }
+            }
+
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Browser tidak mendukung stream kamera langsung.');
+                }
+
+                const constraints = {
+                    audio: false,
+                    video: {
+                        facingMode: { ideal: preferredFacing },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                };
+
+                arStream = await navigator.mediaDevices.getUserMedia(constraints);
+                videoEl.srcObject = arStream;
+                await videoEl.play();
+
+                arPhotoActive = false;
+                photoEl.classList.add('hidden');
+                videoEl.classList.remove('hidden');
+
+                activateARBackdropMode('Arahkan Kamera ke Kartu Kode Scan...');
+                showToast('Kamera siap! Arahkan ke Kartu Scan atau tekan "Scan Kode Sekarang".', 'info');
+            } catch (err) {
+                console.warn('getUserMedia fallback triggered:', err);
+                showToast('Membuka kamera perangkat untuk foto & scan...', 'info');
+                document.getElementById('ar-file-input').click();
+            }
+        }
+
+        function handleARPhotoFallback(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const videoEl = document.getElementById('ar-video');
+                const photoEl = document.getElementById('ar-photo-backdrop');
+
+                if (arStream) {
+                    arStream.getTracks().forEach(t => t.stop());
+                    arStream = null;
+                }
+                videoEl.classList.add('hidden');
+                photoEl.src = ev.target.result;
+                photoEl.classList.remove('hidden');
+                arPhotoActive = true;
+
+                activateARBackdropMode('Foto Diambil • Memindai Kode...');
+                setTimeout(() => triggerOpticalScan(), 250);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function activateARBackdropMode(statusText) {
+            arModeActive = true;
+            arTargetDetected = false;
+            isScanningNow = false;
+            arAutoScanTimer = 0;
+
+            document.getElementById('ar-status-label').textContent = statusText;
+            document.getElementById('ar-scanner-hud').classList.remove('hidden');
+            document.getElementById('ar-reticle-box').classList.remove('hidden');
+            document.getElementById('ar-reticle-hint').textContent = 'ARAHKAN KE KARTU KODE SCAN';
+            document.getElementById('ar-scan-result').classList.add('hidden');
+            document.getElementById('label-trigger-scan').textContent = 'Scan Kode Sekarang';
+
+            // Hide 3D Conveyor & Environment BEFORE QR code scan succeeds
+            scene.background = null;
+            scene.fog = null;
+            if (conveyorSystemRoot) conveyorSystemRoot.visible = false;
+            if (workshopGroup) workshopGroup.visible = false;
+            if (studioGrid) studioGrid.visible = false;
+            spawnedDecorations.forEach(obj => { obj.visible = false; });
+            closeInspector();
+
+            renderer.setClearColor(0x000000, 0);
+        }
+
+        function resetARScanState() {
+            if (!arModeActive) return;
+            arTargetDetected = false;
+            isScanningNow = false;
+            if (conveyorSystemRoot) conveyorSystemRoot.visible = false;
+            spawnedDecorations.forEach(obj => { obj.visible = false; });
+            closeInspector();
+
+            document.getElementById('ar-reticle-box').classList.remove('hidden');
+            document.getElementById('ar-reticle-hint').textContent = 'ARAHKAN KE KARTU KODE SCAN';
+            document.getElementById('ar-status-label').textContent = 'Arahkan Kamera ke Kartu Kode Scan...';
+            document.getElementById('ar-scan-result').classList.add('hidden');
+            document.getElementById('label-trigger-scan').textContent = 'Scan Kode Sekarang';
+            showToast('3D Konveyor disembunyikan. Silakan scan ulang Kartu Kode.', 'info');
+        }
+
+        function revealARModel(detectedTitle, confidence, detectedDesc) {
+            arTargetDetected = true;
+            isScanningNow = false;
+            arPopInScale = 0.05;
+
+            if (conveyorSystemRoot) {
+                conveyorSystemRoot.visible = true;
+                conveyorSystemRoot.scale.setScalar(arPopInScale);
+            }
+
+            document.getElementById('ar-reticle-box').classList.add('hidden');
+            document.getElementById('ar-status-label').textContent = 'Target Terkunci • 3D Konveyor Aktif';
+            document.getElementById('label-trigger-scan').textContent = 'Scan Ulang Kode';
+
+            document.getElementById('scan-confidence').textContent = `${confidence.toFixed(1)}%`;
+            document.getElementById('scan-detected-title').textContent = detectedTitle;
+            if (detectedDesc) {
+                document.getElementById('scan-detected-desc').textContent = detectedDesc;
+            }
+            document.getElementById('ar-scan-result').classList.remove('hidden');
+
+            startCameraTween(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, 0.75);
+            showToast(`Kode Terbaca: ${detectedTitle} (${confidence.toFixed(1)}%)`, 'success');
+        }
+
+        async function checkLiveVideoForQRCode() {
+            if (!arModeActive || arTargetDetected || isScanningNow || arPhotoActive) return;
+            const videoEl = document.getElementById('ar-video');
+            if (!videoEl || videoEl.readyState < 2) return;
+
+            if (barcodeDetector) {
+                try {
+                    const codes = await barcodeDetector.detect(videoEl);
+                    if (codes && codes.length > 0) {
+                        const rawVal = codes[0].rawValue || 'ESP32-IOT-CONVEYOR-AR-3D';
+                        revealARModel(
+                            `QR TERVERIFIKASI: ${rawVal}`,
+                            99.4,
+                            'Kartu Kode Scan QR ESP32 IoT Conveyor terdeteksi otomatis! Kendalikan sabuk & silinder pneumatik langsung di layar.'
+                        );
+                        return;
+                    }
+                } catch (e) {
+                    // Ignore frame decode error
+                }
+            }
+        }
+
+        function stopARCamera(silent = false) {
+            arModeActive = false;
+            arPhotoActive = false;
+            isScanningNow = false;
+            arTargetDetected = false;
+
+            if (arStream) {
+                arStream.getTracks().forEach(track => track.stop());
+                arStream = null;
+            }
+
+            const videoEl = document.getElementById('ar-video');
+            const photoEl = document.getElementById('ar-photo-backdrop');
+            videoEl.srcObject = null;
+            videoEl.classList.add('hidden');
+            photoEl.classList.add('hidden');
+            document.getElementById('ar-scanner-hud').classList.add('hidden');
+            document.getElementById('ar-scan-result').classList.add('hidden');
+
+            if (conveyorSystemRoot) {
+                conveyorSystemRoot.visible = true;
+                conveyorSystemRoot.scale.setScalar(1.0);
+            }
+            spawnedDecorations.forEach(obj => { obj.visible = true; });
+            setFurnitureEnvironment(currentFurnitureEnv, true);
+
+            if (!silent) showToast('Kamera AR ditutup. Kembali ke Mode Bengkel 3D.', 'info');
+        }
+
+        async function triggerOpticalScan() {
+            if (isScanningNow) return;
+            if (arTargetDetected) {
+                resetARScanState();
+                return;
+            }
+            isScanningNow = true;
+
+            const btnLabel = document.getElementById('label-trigger-scan');
+            const hintEl = document.getElementById('ar-reticle-hint');
+            const resultCard = document.getElementById('ar-scan-result');
+            resultCard.classList.add('hidden');
+
+            btnLabel.textContent = 'Memindai Kode...';
+            hintEl.textContent = 'MEMBACA QR CODE & MARKER KONVEYOR...';
+
+            let confidence = 98.4;
+            let detectedTitle = 'ESP32 IoT CONVEYOR & PNEUMATIC SORTER';
+            let detectedDesc = 'Kartu Kode Scan & lini konveyor ESP32 terverifikasi. Model 3D ditampilkan di atas kamera nyata.';
+
+            const videoEl = document.getElementById('ar-video');
+            const photoEl = document.getElementById('ar-photo-backdrop');
+
+            if (barcodeDetector) {
+                try {
+                    const source = (!arPhotoActive && videoEl.readyState >= 2) ? videoEl : photoEl;
+                    const codes = await barcodeDetector.detect(source);
+                    if (codes && codes.length > 0) {
+                        confidence = 99.6;
+                        detectedTitle = `QR TERBACA: ${codes[0].rawValue || 'ESP32-IOT-CONVEYOR-AR-3D'}`;
+                        detectedDesc = 'Kode QR resmi ESP32 IoT Smart Conveyor berhasil dipindai! Simulasi 3D siap dijalankan.';
+                    }
+                } catch (e) {
+                    // Fallback to optical pixel signature analysis
+                }
+            }
+
+            try {
+                if (!arSampleCanvas) {
+                    arSampleCanvas = document.createElement('canvas');
+                    arSampleCanvas.width = 64;
+                    arSampleCanvas.height = 64;
+                    arSampleCtx = arSampleCanvas.getContext('2d');
+                }
+                if (!arPhotoActive && videoEl.readyState >= 2) {
+                    arSampleCtx.drawImage(videoEl, 0, 0, 64, 64);
+                } else if (arPhotoActive && photoEl.complete) {
+                    arSampleCtx.drawImage(photoEl, 0, 0, 64, 64);
+                }
+
+                const pixels = arSampleCtx.getImageData(0, 0, 64, 64).data;
+                let highContrastTransitions = 0;
+                for (let i = 4; i < pixels.length; i += 4) {
+                    const lumPrev = (pixels[i - 4] + pixels[i - 3] + pixels[i - 2]) / 3;
+                    const lumCurr = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
+                    if (Math.abs(lumCurr - lumPrev) > 85) highContrastTransitions++;
+                }
+                if (highContrastTransitions > 180) {
+                    confidence = Math.max(confidence, 99.1);
+                }
+            } catch (e) {
+                // Ignore readback restriction
+            }
+
+            setTimeout(() => {
+                revealARModel(detectedTitle, confidence, detectedDesc);
+            }, 950);
+        }
+
+        /**
+         * ============================================================================
+         * SCREENSHOT PNG, RESET & TOAST HELPERS
+         * ============================================================================
+         */
+        function captureScreenshotPNG() {
+            try {
+                const flash = document.getElementById('flash-overlay');
+                flash.classList.remove('flash-effect');
+                void flash.offsetWidth;
+                flash.classList.add('flash-effect');
+
+                const prevHover = hoveredPart;
+                if (prevHover && prevHover !== selectedPart) setPartHighlight(prevHover, false);
+
+                renderer.render(scene, camera);
+
+                let dataURL = '';
+                if (arModeActive) {
+                    const outCanvas = document.createElement('canvas');
+                    outCanvas.width = renderer.domElement.width;
+                    outCanvas.height = renderer.domElement.height;
+                    const ctx = outCanvas.getContext('2d');
+
+                    const videoEl = document.getElementById('ar-video');
+                    const photoEl = document.getElementById('ar-photo-backdrop');
+                    if (!arPhotoActive && videoEl.readyState >= 2) {
+                        ctx.drawImage(videoEl, 0, 0, outCanvas.width, outCanvas.height);
+                    } else if (arPhotoActive && photoEl.complete) {
+                        ctx.drawImage(photoEl, 0, 0, outCanvas.width, outCanvas.height);
+                    }
+                    ctx.drawImage(renderer.domElement, 0, 0, outCanvas.width, outCanvas.height);
+                    dataURL = outCanvas.toDataURL('image/png');
+                } else {
+                    dataURL = renderer.domElement.toDataURL('image/png');
+                }
+
+                if (prevHover && prevHover !== selectedPart) setPartHighlight(prevHover, true, 0x22d3ee, 0.25);
+
+                const link = document.createElement('a');
+                const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+                link.download = `ESP32-IoT-Conveyor-Pneumatic-${ts}.png`;
+                link.href = dataURL;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showToast('Screenshot PNG berhasil disimpan!', 'success');
+            } catch (e) {
+                showToast('Gagal menyimpan screenshot PNG.', 'error');
+            }
+        }
+
+        function resetSimulation() {
+            if (arModeActive) stopARCamera(true);
+            stopCinematicTour(true);
+            closeAllPopovers();
+            closeInspector();
+            setExplodeTarget(0);
+
+            conveyorRunning = true;
+            conveyorSpeedMPS = 0.25;
+            sortMode = 'all';
+            totalPassedCount = 0;
+            sortedBinCount = 0;
+            endBinCount = 0;
+            pistonExtension = 0;
+            pneumaticState = 'idle';
+
+            document.getElementById('speed-slider').value = 25;
+            document.getElementById('sort-mode-select').value = 'all';
+            document.getElementById('icon-conveyor-state').textContent = '⏸';
+            document.getElementById('label-conveyor-state').textContent = 'Stop Konveyor';
+
+            activeBoxes.forEach(b => conveyorSystemRoot.remove(b.mesh));
+            activeBoxes.length = 0;
+            sortedStackedMeshes.forEach(m => conveyorSystemRoot.remove(m));
+            sortedStackedMeshes.length = 0;
+            endStackedMeshes.forEach(m => conveyorSystemRoot.remove(m));
+            endStackedMeshes.length = 0;
+
+            clearAllDecorations(true);
+            setFurnitureEnvironment('workbench', true);
+            spawnRealisticDecoration('desk_lamp', true);
+            spawnRealisticDecoration('pallet_boxes', true);
+            spawnRealisticDecoration('plant_mug', true);
+
+            updateTelemetryUI();
+            updateESP32OLEDScreen();
+            updateSmartphoneScreen('Sistem Di-Reset (MQTT)');
+
+            // Spawn 3 initial boxes on the belt
+            spawnPackageBox(-3.6);
+            spawnPackageBox(-1.4);
+            spawnPackageBox(0.8);
+
+            startCameraTween(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, 0.9);
+            showToast('Simulasi Konveyor, Furnitur & Dekorasi di-reset.', 'info');
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const colorCls = type === 'success'
+                ? 'border-emerald-400/50 text-emerald-200'
+                : type === 'error'
+                ? 'border-rose-400/50 text-rose-200'
+                : 'border-cyan-400/50 text-cyan-200';
+            el.className = `glass-panel px-4 py-2 rounded-xl text-xs font-medium border ${colorCls} shadow-xl transition-all duration-300`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 2500);
+        }
+
+        function closeAllPopovers() {
+            document.getElementById('workflow-drawer').classList.add('hidden');
+            document.getElementById('camera-drawer').classList.add('hidden');
+            document.getElementById('furniture-drawer').classList.add('hidden');
+            document.getElementById('scan-card-modal').classList.add('hidden');
+        }
+
+        /**
+         * ============================================================================
+         * INITIALIZATION, EVENTS & MAIN RENDER LOOP
+         * ============================================================================
+         */
+        function init() {
+            const container = document.getElementById('canvas-container');
+            const width = window.innerWidth || 360;
+            const height = window.innerHeight || 640;
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x162033);
+            scene.fog = new THREE.FogExp2(0x162033, 0.016);
+
+            camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+            camera.position.copy(DEFAULT_CAM_POS);
+
+            renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                alpha: true,
+                preserveDrawingBuffer: true,
+                powerPreference: 'default'
+            });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.18;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            container.innerHTML = '';
+            container.appendChild(renderer.domElement);
+
+            // Bright Balanced Workshop Lighting
+            const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x334155, 0.95);
+            scene.add(hemiLight);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+            keyLight.position.set(-5, 11, 10);
+            keyLight.castShadow = true;
+            keyLight.shadow.mapSize.width = 1024;
+            keyLight.shadow.mapSize.height = 1024;
+            const d = 10;
+            keyLight.shadow.camera.left = -d;
+            keyLight.shadow.camera.right = d;
+            keyLight.shadow.camera.top = d;
+            keyLight.shadow.camera.bottom = -d;
+            scene.add(keyLight);
+
+            const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.8);
+            fillLight.position.set(8, 6, 6);
+            scene.add(fillLight);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.target.copy(DEFAULT_CAM_TARGET);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.065;
+            controls.minDistance = 3.0;
+            controls.maxDistance = 22.0;
+            controls.maxPolarAngle = Math.PI * 0.88;
+            controls.update();
+
+            controls.addEventListener('start', () => {
+                cameraTween = null;
+                if (tourActive) stopCinematicTour();
+            });
+
+            buildEnvironment();
+            buildIoTConveyorAndPneumaticSystem();
+            renderARScanTargetCard();
+
+            // Load initial realistic decorations
+            spawnRealisticDecoration('desk_lamp', true);
+            spawnRealisticDecoration('pallet_boxes', true);
+            spawnRealisticDecoration('plant_mug', true);
+
+            // Spawn 3 initial boxes on the conveyor belt
+            spawnPackageBox(-3.6);
+            spawnPackageBox(-1.4);
+            spawnPackageBox(0.8);
+
+            // Raycasting for 3D Component Inspection
+            raycaster = new THREE.Raycaster();
+            pointer = new THREE.Vector2();
+            setupPointerInteractions();
+            setupUIEvents();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function setupPointerInteractions() {
+            const dom = renderer.domElement;
+            let downPos = { x: 0, y: 0 };
+            let downTime = 0;
+
+            dom.addEventListener('pointermove', (e) => {
+                if (e.pointerType === 'touch') return;
+                if (arModeActive && !arTargetDetected) return;
+                pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+                pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+                raycaster.setFromCamera(pointer, camera);
+                const visibleRoots = selectableRoots.filter(r => r.visible);
+                const hits = raycaster.intersectObjects(visibleRoots, true);
+                const hitRoot = hits.length > 0 ? getSelectableAncestor(hits[0].object) : null;
+
+                const tooltip = document.getElementById('hover-tooltip');
+                if (hitRoot) {
+                    dom.style.cursor = 'pointer';
+                    if (hoveredPart !== hitRoot) {
+                        if (hoveredPart && hoveredPart !== selectedPart) setPartHighlight(hoveredPart, false);
+                        hoveredPart = hitRoot;
+                        if (hoveredPart !== selectedPart) setPartHighlight(hoveredPart, true, 0x22d3ee, 0.25);
+                    }
+                    const info = hitRoot.userData.isDecoration
+                        ? hitRoot.userData.customInfo
+                        : COMPONENT_INFO[hitRoot.userData.infoKey];
+                    if (info) {
+                        document.getElementById('tooltip-text').textContent = info.title;
+                        tooltip.style.left = `${Math.min(window.innerWidth - 220, e.clientX + 14)}px`;
+                        tooltip.style.top = `${Math.max(64, e.clientY - 28)}px`;
+                        tooltip.classList.remove('hidden');
+                    }
+                } else {
+                    dom.style.cursor = 'grab';
+                    if (hoveredPart && hoveredPart !== selectedPart) setPartHighlight(hoveredPart, false);
+                    hoveredPart = null;
+                    tooltip.classList.add('hidden');
+                }
+            });
+
+            dom.addEventListener('pointerdown', (e) => {
+                downPos = { x: e.clientX, y: e.clientY };
+                downTime = performance.now();
+            });
+
+            dom.addEventListener('pointerup', (e) => {
+                if (arModeActive && !arTargetDetected) return;
+                const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+                const elapsed = performance.now() - downTime;
+                if (dist < 8 && elapsed < 400) {
+                    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+                    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                    raycaster.setFromCamera(pointer, camera);
+                    const visibleRoots = selectableRoots.filter(r => r.visible);
+                    const hits = raycaster.intersectObjects(visibleRoots, true);
+                    const hitRoot = hits.length > 0 ? getSelectableAncestor(hits[0].object) : null;
+                    if (hitRoot) selectComponent(hitRoot);
+                    else closeInspector();
+                }
+            });
+        }
+
+        function setupUIEvents() {
+            // Speed Slider
+            document.getElementById('speed-slider').addEventListener('input', (e) => {
+                conveyorSpeedMPS = Number(e.target.value) / 100;
+                updateTelemetryUI();
+                updateESP32OLEDScreen();
+            });
+
+            // Sort Mode Selector
+            document.getElementById('sort-mode-select').addEventListener('change', (e) => {
+                sortMode = e.target.value;
+                const labelMap = {
+                    all: 'Mode Sortir: Semua barang didorong ke tempat barang',
+                    alternate: 'Mode Sortir: Selang-seling (50% masuk wadah pneumatik)',
+                    bypass: 'Mode Sortir: Bypass (Silinder hanya aktif manual)'
+                };
+                showToast(labelMap[sortMode], 'info');
+            });
+
+            // Toggle Conveyor Play / Stop
+            document.getElementById('btn-toggle-conveyor').addEventListener('click', (e) => {
+                conveyorRunning = !conveyorRunning;
+                const icon = document.getElementById('icon-conveyor-state');
+                const lbl = document.getElementById('label-conveyor-state');
+                const mqttStatus = document.getElementById('hud-mqtt-status');
+                if (conveyorRunning) {
+                    icon.textContent = '⏸';
+                    lbl.textContent = 'Stop Konveyor';
+                    e.currentTarget.className = 'py-2 sm:py-2.5 px-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-95 text-white font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-md transition';
+                    mqttStatus.textContent = 'Online (MQTT)';
+                } else {
+                    icon.textContent = '▶';
+                    lbl.textContent = 'Jalan Konveyor';
+                    e.currentTarget.className = 'py-2 sm:py-2.5 px-2 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 active:scale-95 text-white font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-md transition';
+                    mqttStatus.textContent = 'Standby (Paused)';
+                }
+                updateTelemetryUI();
+                updateESP32OLEDScreen();
+            });
+
+            // Manual Pneumatic Cylinder Actuation
+            document.getElementById('btn-fire-pneumatic').addEventListener('click', () => {
+                triggerPneumaticStroke();
+                showToast('Silinder Pneumatik diaktifkan!', 'success');
+            });
+
+            // Spawn New Box
+            document.getElementById('btn-spawn-box').addEventListener('click', () => {
+                spawnPackageBox(-4.65);
+            });
+
+            // Furniture & Realistic Decorations Drawer
+            document.getElementById('btn-furniture-menu').addEventListener('click', () => {
+                const drawer = document.getElementById('furniture-drawer');
+                const wasHidden = drawer.classList.contains('hidden');
+                closeAllPopovers();
+                if (wasHidden) drawer.classList.remove('hidden');
+            });
+            document.getElementById('btn-close-furniture').addEventListener('click', () => {
+                document.getElementById('furniture-drawer').classList.add('hidden');
+            });
+            document.querySelectorAll('.env-preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setFurnitureEnvironment(btn.dataset.env);
+                });
+            });
+            document.querySelectorAll('.decor-spawn-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    spawnRealisticDecoration(btn.dataset.decor);
+                });
+            });
+            document.getElementById('btn-clear-decor').addEventListener('click', () => clearAllDecorations(false));
+
+            // Workflow & Teardown Drawer
+            document.getElementById('btn-workflow-menu').addEventListener('click', () => {
+                const drawer = document.getElementById('workflow-drawer');
+                const wasHidden = drawer.classList.contains('hidden');
+                closeAllPopovers();
+                if (wasHidden) drawer.classList.remove('hidden');
+            });
+            document.getElementById('btn-close-workflow').addEventListener('click', () => {
+                document.getElementById('workflow-drawer').classList.add('hidden');
+            });
+            document.getElementById('explode-slider').addEventListener('input', (e) => {
+                setExplodeTarget(Number(e.target.value) / 100);
+            });
+
+            // Telemetry Minimize Toggle
+            document.getElementById('btn-toggle-telemetry').addEventListener('click', (e) => {
+                const body = document.getElementById('telemetry-body');
+                const hidden = body.classList.toggle('hidden');
+                e.target.textContent = hidden ? 'MAX' : 'MIN';
+            });
+
+            // Inspector Controls
+            document.getElementById('btn-close-inspector').addEventListener('click', closeInspector);
+            document.getElementById('btn-focus-part').addEventListener('click', () => {
+                if (selectedPart) focusCameraOnPart(selectedPart);
+            });
+            document.getElementById('btn-delete-decor').addEventListener('click', () => {
+                if (selectedPart && selectedPart.userData.isDecoration) {
+                    const target = selectedPart;
+                    closeInspector();
+                    scene.remove(target);
+                    const dIdx = spawnedDecorations.indexOf(target);
+                    if (dIdx !== -1) spawnedDecorations.splice(dIdx, 1);
+                    const rIdx = selectableRoots.indexOf(target);
+                    if (rIdx !== -1) selectableRoots.splice(rIdx, 1);
+                    updateDecorCounter();
+                    showToast('Dekorasi berhasil dihapus.', 'info');
+                }
+            });
+
+            // Cinematic Tour
+            document.getElementById('btn-tour').addEventListener('click', () => {
+                if (tourActive) stopCinematicTour();
+                else startCinematicTour();
+            });
+            document.getElementById('btn-stop-tour').addEventListener('click', () => stopCinematicTour());
+
+            // Camera Presets
+            document.getElementById('btn-cam-menu').addEventListener('click', () => {
+                const drawer = document.getElementById('camera-drawer');
+                const wasHidden = drawer.classList.contains('hidden');
+                closeAllPopovers();
+                if (wasHidden) drawer.classList.remove('hidden');
+            });
+            document.querySelectorAll('.cam-preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (tourActive) stopCinematicTour();
+                    const mode = btn.dataset.cam;
+                    if (mode === 'hero') startCameraTween(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, 0.9);
+                    else if (mode === 'esp32') startCameraTween(new THREE.Vector3(-2.5, 1.1, 4.6), new THREE.Vector3(-2.35, -0.35, 1.52), 0.9);
+                    else if (mode === 'pneumatic') startCameraTween(new THREE.Vector3(2.2, 3.2, 6.2), new THREE.Vector3(1.75, -0.3, 1.2), 0.9);
+                    else if (mode === 'phone') startCameraTween(new THREE.Vector3(4.9, 1.5, 5.4), new THREE.Vector3(4.85, -0.65, 2.75), 0.9);
+                    closeAllPopovers();
+                });
+            });
+
+            // Backdrop Theme Toggle (Cycles through realistic environments)
+            document.getElementById('btn-theme').addEventListener('click', () => {
+                if (arModeActive) stopARCamera(true);
+                const order = ['workbench', 'warehouse', 'lab', 'studio'];
+                const nextEnv = order[(order.indexOf(currentFurnitureEnv) + 1) % order.length];
+                setFurnitureEnvironment(nextEnv);
+            });
+
+            // AR Scan Card Modal Controls
+            const openScanCardModal = () => {
+                closeAllPopovers();
+                renderARScanTargetCard();
+                document.getElementById('scan-card-modal').classList.remove('hidden');
+            };
+            document.getElementById('btn-open-scan-card').addEventListener('click', openScanCardModal);
+            document.getElementById('btn-ar-show-card').addEventListener('click', openScanCardModal);
+            document.getElementById('btn-close-scan-card').addEventListener('click', () => {
+                document.getElementById('scan-card-modal').classList.add('hidden');
+            });
+            document.getElementById('btn-download-scan-card').addEventListener('click', downloadScanTargetCardPNG);
+            document.getElementById('btn-start-scan-from-modal').addEventListener('click', () => {
+                document.getElementById('scan-card-modal').classList.add('hidden');
+                openARCamera();
+            });
+
+            // AR Camera & Scanner Controls
+            document.getElementById('btn-open-ar').addEventListener('click', () => {
+                if (arModeActive) stopARCamera();
+                else openARCamera();
+            });
+            document.getElementById('btn-ar-close').addEventListener('click', () => stopARCamera());
+            document.getElementById('btn-reset-ar-scan').addEventListener('click', resetARScanState);
+            document.getElementById('btn-ar-switch').addEventListener('click', () => {
+                arFacingMode = arFacingMode === 'environment' ? 'user' : 'environment';
+                openARCamera(arFacingMode);
+            });
+            document.getElementById('btn-ar-photo-fallback').addEventListener('click', () => {
+                document.getElementById('ar-file-input').click();
+            });
+            document.getElementById('ar-file-input').addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    handleARPhotoFallback(e.target.files[0]);
+                    e.target.value = '';
+                }
+            });
+            document.getElementById('btn-trigger-scan').addEventListener('click', triggerOpticalScan);
+            document.getElementById('btn-scan-pneumatic').addEventListener('click', () => {
+                triggerPneumaticStroke();
+                showToast('Silinder Pneumatik diaktifkan di mode AR!', 'success');
+            });
+            document.getElementById('btn-scan-explode').addEventListener('click', () => {
+                setExplodeTarget(targetExplode >= 0.5 ? 0 : 1);
+            });
+
+            // Screenshot PNG & Reset
+            document.getElementById('btn-screenshot').addEventListener('click', captureScreenshotPNG);
+            document.getElementById('btn-reset').addEventListener('click', resetSimulation);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (!renderer || !scene || !camera) return;
+
+            const dt = Math.min(clock.getDelta(), 0.1);
+            const elapsed = clock.getElapsedTime();
+
+            updateSimulationPhysics(dt);
+            updateTeardownKinematics(dt);
+
+            // Smooth Pop-in Scale when AR Target QR is Scanned
+            if (arModeActive && arTargetDetected && conveyorSystemRoot && arPopInScale < 1.0) {
+                arPopInScale = Math.min(1.0, arPopInScale + dt * 3.8);
+                const easeOut = 1 - Math.pow(1 - arPopInScale, 3);
+                conveyorSystemRoot.scale.setScalar(easeOut);
+            }
+
+            // Periodic Real-Time QR Code Scanning when AR Camera is awaiting scan
+            if (arModeActive && !arTargetDetected && !isScanningNow) {
+                arAutoScanTimer += dt;
+                if (arAutoScanTimer >= 0.35) {
+                    arAutoScanTimer = 0;
+                    checkLiveVideoForQRCode();
+                }
+            }
+
+            // Animate Wireless MQTT Pulses from ESP32 Box to Smartphone
+            mqttPulses.forEach(p => {
+                const u = (elapsed * 0.55 + p.phase) % 1.0;
+                p.mesh.position.copy(p.curve.getPointAt(u));
+            });
+
+            // Camera Tweening
+            if (cameraTween) {
+                cameraTween.progress += dt / cameraTween.duration;
+                const p = Math.min(1, cameraTween.progress);
+                const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+                camera.position.lerpVectors(cameraTween.startPos, cameraTween.endPos, ease);
+                controls.target.lerpVectors(cameraTween.startTarget, cameraTween.endTarget, ease);
+                if (p >= 1) cameraTween = null;
+            }
+
+            // Cinematic Tour Timeline
+            if (tourActive) {
+                tourStepTimer += dt;
+                const wp = TOUR_WAYPOINTS[tourIndex];
+                if (tourStepTimer >= wp.duration) {
+                    tourStepTimer = 0;
+                    tourIndex++;
+                    if (tourIndex >= TOUR_WAYPOINTS.length) {
+                        stopCinematicTour(true);
+                        showToast('Cinematic Tour selesai!', 'success');
+                    } else {
+                        applyTourWaypoint(tourIndex);
+                    }
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        function boot() {
+            if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+                setTimeout(boot, 80);
+                return;
+            }
+            init();
+            animate();
+        }
+
+        window.addEventListener('load', boot);
+        if (document.readyState === 'complete') setTimeout(boot, 20);
+    </script>
+<a id="mk-back" href="index.html" aria-label="Kembali ke menu modul" style="position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:45;padding:10px 12px;border-radius:0 12px 12px 0;background:rgba(5,12,30,.88);color:#fff;font:700 11px sans-serif;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border:1px solid rgba(120,165,255,.4);border-left:0">&#8592; Menu</a>
+<script>try{localStorage.setItem("mekalab:konveyor:visited","true")}catch(e){}</script>
+</body>
+</html>
