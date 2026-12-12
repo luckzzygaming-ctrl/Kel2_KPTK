@@ -74,7 +74,7 @@ h1,h2,h3,h4{margin:0;font-weight:600}
 .mod{padding:22px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
 .mod .no{font:500 13px 'Manrope';color:var(--mut)}
 .mod h3{font:500 20px/1.2 'Unbounded';text-transform:uppercase}
-.mod p{margin:0;color:#a9bddb;font-size:13.5px;max-width:62%}
+.mod .top p{margin:0;color:#a9bddb;font-size:13.5px}
 .mod .art{position:absolute;right:-14px;top:34px;width:40%;height:120px;opacity:.9;pointer-events:none}
 .mod .top{min-height:170px;position:relative}
 .tags{display:flex;gap:8px;flex-wrap:wrap}.tags span{font-size:11px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:#c7d6f0}
@@ -190,16 +190,37 @@ body:before{display:none}
 .hero .l:before{content:"";position:absolute;left:-60px;bottom:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(56,189,248,.25),transparent 70%);pointer-events:none}
 .mod .top{min-height:200px}
 .mod .art{right:-6px;top:6px;width:62%;height:auto;max-height:170px}
-.mod p{max-width:46%}
-.mod h3{max-width:46%}
 .tags span{transition:.2s}.tags span:hover{border-color:var(--b2);color:#fff}
 .crystal{filter:drop-shadow(0 0 30px rgba(80,160,255,.55))}
 .share{display:flex;gap:10px;flex-wrap:wrap}
 .btn.wa{border-color:rgba(52,211,153,.5)}.btn.wa:hover{box-shadow:0 0 22px -4px rgba(52,211,153,.7);border-color:#34d399}
 .glowtxt{background:linear-gradient(90deg,#38bdf8,#8b7bff,#38bdf8);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gt 6s linear infinite}
 @keyframes gt{to{background-position:200% center}}
-@media(max-width:980px){.mod p,.mod h3{max-width:50%}.mod .art{width:54%}}
+@media(max-width:980px){.mod .art{width:54%}}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}}
+
+/* v6 materi & marker */
+.mods{grid-template-columns:1fr 1fr}.mod.wide{grid-column:1/-1;flex-direction:row;align-items:center;flex-wrap:wrap}
+.mod.wide .top{flex:1 1 320px;min-height:150px}.mod.wide .stp.inl{flex:1 1 280px}.mod.wide .btn{margin:0}
+.mod .top{min-height:170px}.mod .top h3,.mod .top p{max-width:50%}.mod .top p{margin-top:8px}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:1;white-space:nowrap;padding:9px 12px;border:0;border-radius:10px;background:none;color:var(--mut);font:700 11px 'Manrope';letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:.2s}
+.tabs button:hover{color:#fff}.tabs button[aria-selected=true]{background:linear-gradient(135deg,#2563eb,#38bdf8);color:#fff;box-shadow:0 6px 18px -6px #2563eb}
+.tp{min-height:250px;font-size:14px;color:#c3d2ea;animation:tpi .35s}@keyframes tpi{from{opacity:0;transform:translateY(6px)}}
+.tp[hidden]{display:none}.tp p{margin:0 0 12px}.tp h4{font:700 11px 'Manrope';letter-spacing:.14em;text-transform:uppercase;color:var(--b2);margin:14px 0 6px}
+.dot{margin:0 0 12px;padding:0;list-style:none;display:grid;gap:7px}.dot li{padding-left:20px;position:relative}.dot li:before{content:"";position:absolute;left:2px;top:.6em;width:7px;height:7px;border-radius:50%;background:var(--b2);box-shadow:0 0 8px var(--b2)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmp div{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);display:grid;gap:2px}
+.cmp b{font-size:13px;color:#fff}.cmp span{font-size:12px;color:var(--mut);line-height:1.45}
+.stp{margin:0;padding:0;list-style:none;counter-reset:st;display:grid;gap:10px}
+.stp li{counter-increment:st;position:relative;padding:11px 12px 11px 50px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);min-height:48px}
+.stp li:before{content:counter(st);position:absolute;left:12px;top:10px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 12px 'Manrope';background:linear-gradient(135deg,#2563eb,#38bdf8);color:#fff}
+.note{font-size:13px;color:var(--mut)}.note a{color:var(--b2)}
+.markers{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.mkp{padding:22px;display:flex;flex-direction:column;gap:18px}
+.mkp .mcard{padding:12px;display:grid;place-items:center;background:#fff}.mkp .mcard img{width:100%;max-height:300px;object-fit:contain;min-height:0}.mkp .mcard{min-height:220px}
+.mkb h3{font:500 20px 'Unbounded';text-transform:uppercase;margin:8px 0 10px}.mkb ul{margin:0 0 16px;padding-left:18px;color:#c3d2ea;font-size:14px}.mkb li{margin:6px 0}
+.tipbar{margin:14px 0 0;padding:12px 18px;border:1px dashed var(--line);border-radius:14px;color:var(--mut);font-size:13.5px;text-align:center}
+@media(max-width:980px){.mods,.markers{grid-template-columns:1fr}.mod .top h3,.mod .top p{max-width:56%}.mod.wide .top{flex:0 0 auto;min-height:150px}.cmp{grid-template-columns:1fr}.mod.wide{flex-direction:column;align-items:stretch}}
 </style>
 </head>
 <body>
@@ -260,30 +281,30 @@ body:before{display:none}
 <div class="sh"><h2>Modul pembelajaran</h2><a class="btn sm" href="#kuis">Ke kuis →</a></div>
 <section class="mods" id="modul">
  <article class="panel mod" data-id="konveyor">
-  <div class="top"><span class="no">01</span><h3>Konveyor<br>IoT</h3><p>Sensor fotolistrik, silinder pneumatik, ESP32, dan data ke cloud.</p>
-   <svg class="art" viewBox="0 0 240 150" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#cfe6ff"/><stop offset="1" stop-color="#4f6bff"/></linearGradient><radialGradient id="g2"><stop stop-color="#fff"/><stop offset=".3" stop-color="#7fe0ff"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs><g ><polygon points="31.9,92.0 127.2,147.0 127.2,138.2 31.9,83.2" fill="rgba(59,130,246,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="165.3,125.0 127.2,147.0 127.2,138.2 165.3,116.2" fill="rgba(59,130,246,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="70.0,61.2 165.3,116.2 127.2,138.2 31.9,83.2" fill="rgba(59,130,246,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g><path d="M79.5 66.7L41.4 88.7" stroke="rgba(159,208,255,.25)"/><path d="M89.1 72.2L50.9 94.2" stroke="rgba(159,208,255,.25)"/><path d="M98.6 77.7L60.5 99.7" stroke="rgba(159,208,255,.25)"/><path d="M108.1 83.2L70.0 105.2" stroke="rgba(159,208,255,.25)"/><path d="M117.6 88.7L79.5 110.7" stroke="rgba(159,208,255,.25)"/><path d="M127.2 94.2L89.1 116.2" stroke="rgba(159,208,255,.25)"/><path d="M136.7 99.7L98.6 121.7" stroke="rgba(159,208,255,.25)"/><path d="M146.2 105.2L108.1 127.2" stroke="rgba(159,208,255,.25)"/><path d="M155.7 110.7L117.6 132.7" stroke="rgba(159,208,255,.25)"/><ellipse cx="73.8" cy="81.0" rx="4.0" ry="2.2" fill="rgba(0,0,0,.4)"/><ellipse cx="43.3" cy="98.6" rx="4.0" ry="2.2" fill="rgba(0,0,0,.4)"/><ellipse cx="153.8" cy="127.2" rx="4.0" ry="2.2" fill="rgba(0,0,0,.4)"/><ellipse cx="123.3" cy="144.8" rx="4.0" ry="2.2" fill="rgba(0,0,0,.4)"/><g class="mvs" style="--dx:76px;--dy:44px"><g ><polygon points="49.0,79.9 66.2,89.8 66.2,70.0 49.0,60.1" fill="rgba(56,189,248,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="83.3,79.9 66.2,89.8 66.2,70.0 83.3,60.1" fill="rgba(56,189,248,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="66.2,50.2 83.3,60.1 66.2,70.0 49.0,60.1" fill="rgba(56,189,248,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g></g><path d="M139 101V67" stroke="#9fd0ff" stroke-width="4" stroke-linecap="round"/><path d="M139 83L100 105" stroke="#7fe0ff" stroke-width="1.4" class="ds"/><g class="fl"><rect x="150" y="6" width="78" height="46" rx="8" fill="rgba(6,16,44,.75)" stroke="#6ea0ff" stroke-opacity=".6"/><path d="M160 40 174 28 186 34 200 18 218 24" fill="none" stroke="#38bdf8" stroke-width="2"/></g></svg></div>
-  <div class="tags"><span>Sensor</span><span>Pneumatik</span><span>IoT</span></div>
-  <ul class="check">
-   <li><label><input type="checkbox"> Baca materi</label></li><li><label><input type="checkbox"> Amati model 3D / AR</label></li><li><label><input type="checkbox"> Selesaikan praktikum</label></li><li><label><input type="checkbox"> Kerjakan kuis</label></li>
-  </ul>
-  <div><div class="pr"><span>Progres</span><span class="p">0%</span></div><div class="pbar"><i></i></div></div>
-  <a class="btn pri" href="konveyor.html" data-visit>Buka modul <span>→</span></a>
+  <div class="top"><span class="no">01 · Modul</span><h3>Konveyor<br>IoT</h3><p>Sensor, silinder pneumatik, ESP32, dan data ke cloud.</p><svg class="art" viewBox="0 0 240 150" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#cfe6ff"/><stop offset="1" stop-color="#4f6bff"/></linearGradient><radialGradient id="g2"><stop stop-color="#fff"/><stop offset=".3" stop-color="#7fe0ff"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs><g ><polygon points="31.9,92.0 127.2,147.0 127.2,138.2 31.9,83.2" fill="rgba(59,130,246,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="165.3,125.0 127.2,147.0 127.2,138.2 165.3,116.2" fill="rgba(59,130,246,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="70.0,61.2 165.3,116.2 127.2,138.2 31.9,83.2" fill="rgba(59,130,246,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g><path d="M79.5 66.7L41.4 88.7" stroke="rgba(159,208,255,.25)"/><path d="M89.1 72.2L50.9 94.2" stroke="rgba(159,208,255,.25)"/><path d="M98.6 77.7L60.5 99.7" stroke="rgba(159,208,255,.25)"/><path d="M108.1 83.2L70.0 105.2" stroke="rgba(159,208,255,.25)"/><path d="M117.6 88.7L79.5 110.7" stroke="rgba(159,208,255,.25)"/><path d="M127.2 94.2L89.1 116.2" stroke="rgba(159,208,255,.25)"/><path d="M136.7 99.7L98.6 121.7" stroke="rgba(159,208,255,.25)"/><path d="M146.2 105.2L108.1 127.2" stroke="rgba(159,208,255,.25)"/><path d="M155.7 110.7L117.6 132.7" stroke="rgba(159,208,255,.25)"/><ellipse cx="73.8" cy="81.0" rx="4.0" ry="2.2" fill="rgba(0,0,0,.4)"/><ellipse cx="43.3" cy="98.6" rx="4.0" ry="2.2" fill="rgba(0,0,0,.4)"/><ellipse cx="153.8" cy="127.2" rx="4.0" ry="2.2" fill="rgba(0,0,0,.4)"/><ellipse cx="123.3" cy="144.8" rx="4.0" ry="2.2" fill="rgba(0,0,0,.4)"/><g class="mvs" style="--dx:76px;--dy:44px"><g ><polygon points="49.0,79.9 66.2,89.8 66.2,70.0 49.0,60.1" fill="rgba(56,189,248,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="83.3,79.9 66.2,89.8 66.2,70.0 83.3,60.1" fill="rgba(56,189,248,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="66.2,50.2 83.3,60.1 66.2,70.0 49.0,60.1" fill="rgba(56,189,248,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g></g><path d="M139 101V67" stroke="#9fd0ff" stroke-width="4" stroke-linecap="round"/><path d="M139 83L100 105" stroke="#7fe0ff" stroke-width="1.4" class="ds"/><g class="fl"><rect x="150" y="6" width="78" height="46" rx="8" fill="rgba(6,16,44,.75)" stroke="#6ea0ff" stroke-opacity=".6"/><path d="M160 40 174 28 186 34 200 18 218 24" fill="none" stroke="#38bdf8" stroke-width="2"/></g></svg></div>
+  <div class="tabs" role="tablist" aria-label="Materi Konveyor IoT">
+   <button role="tab" aria-selected="true" data-t="m">Materi</button><button role="tab" aria-selected="false" data-t="k">Komponen</button><button role="tab" aria-selected="false" data-t="a">Cara kerja</button><button role="tab" aria-selected="false" data-t="p">Kegiatan</button>
+  </div>
+  <div class="tp" data-p="m"><p>Konveyor pintar memindahkan dan memilah paket secara otomatis. Sensor mendeteksi paket, ESP32 mengambil keputusan, silinder pneumatik mendorong paket ke tempatnya, dan datanya dikirim ke cloud lewat MQTT.</p><h4>Tujuan belajar</h4><ul class="dot"><li>Menyebutkan komponen konveyor pintar beserta fungsinya.</li><li>Menjelaskan alur sensor → pengendali → aktuator → cloud.</li><li>Membaca data sederhana pada tampilan monitoring.</li></ul><div class="tags"><span>Sensor</span><span>Pneumatik</span><span>ESP32</span><span>MQTT</span></div></div>
+  <div class="tp" data-p="k" hidden><div class="cmp"><div><b>Sabuk &amp; motor</b><span>Membawa paket sepanjang jalur.</span></div><div><b>Sensor fotolistrik</b><span>Mendeteksi paket lewat berkas cahaya.</span></div><div><b>ESP32</b><span>Membaca sensor, mengendalikan aktuator, mengirim data.</span></div><div><b>Layar OLED</b><span>Menampilkan status dan hitungan lokal.</span></div><div><b>Silinder pneumatik</b><span>Mendorong paket ke tempat barang.</span></div><div><b>Tempat barang</b><span>Menampung paket hasil pilahan.</span></div><div><b>Cloud (MQTT)</b><span>Menerima data telemetri dari ESP32.</span></div></div></div>
+  <div class="tp" data-p="a" hidden><ol class="stp"><li>Paket naik ke sabuk konveyor.</li><li>Paket memutus berkas sensor, lalu sinyal dikirim ke ESP32.</li><li>ESP32 memutuskan paket perlu dipilah.</li><li>Silinder pneumatik mendorong paket ke tempat barang.</li><li>Jumlah dan status dikirim lewat MQTT dan tampil di layar.</li></ol></div>
+  <div class="tp" data-p="p" hidden><p>Setelah membaca materi, coba langsung di simulasi:</p><ul class="dot"><li>Jalankan simulasi dan amati urutan kerjanya.</li><li>Perhatikan kapan sensor aktif saat paket lewat.</li><li>Aktifkan silinder dan lihat arah dorongannya.</li><li>Ketuk komponen untuk membaca keterangannya.</li><li>Coba mode Scan AR dengan kartu QR di bagian Marker.</li></ul><p class="note">Lanjutkan dengan <a href="#kuis">kuis cepat</a> untuk menguji pemahamanmu.</p></div>
+  <a class="btn pri" href="konveyor.html" data-visit>Buka simulasi <span>→</span></a>
  </article>
  <article class="panel mod" data-id="robot">
-  <div class="top"><span class="no">02</span><h3>Robot<br>Pick &amp; Place</h3><p>Gerak sendi lengan robot, urutan program, dan keselamatan kerja.</p>
-   <svg class="art" viewBox="0 0 240 150" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#cfe6ff"/><stop offset="1" stop-color="#4f6bff"/></linearGradient><radialGradient id="g2"><stop stop-color="#fff"/><stop offset=".3" stop-color="#7fe0ff"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs><g ><polygon points="49.0,84.0 110.0,119.2 110.0,112.6 49.0,77.4" fill="rgba(59,130,246,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="171.0,84.0 110.0,119.2 110.0,112.6 171.0,77.4" fill="rgba(59,130,246,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="110.0,42.2 171.0,77.4 110.0,112.6 49.0,77.4" fill="rgba(59,130,246,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g><g ><polygon points="113.8,110.4 129.1,119.2 129.1,101.6 113.8,92.8" fill="rgba(139,123,255,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="144.3,110.4 129.1,119.2 129.1,101.6 144.3,92.8" fill="rgba(139,123,255,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="129.1,84.0 144.3,92.8 129.1,101.6 113.8,92.8" fill="rgba(139,123,255,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g><g class="arm"><path d="M110.0 77.4L110.0 48.8" stroke="url(#g1)" stroke-width="16" stroke-linecap="round" /><path d="M110.0 48.8L146.2 43.3" stroke="url(#g1)" stroke-width="12" stroke-linecap="round" /><path d="M146.2 43.3L132.9 79.6" stroke="url(#g1)" stroke-width="9" stroke-linecap="round" /><circle cx="110.0" cy="48.8" r="9" fill="#071329" stroke="#9fd0ff" stroke-width="2"/><circle cx="146.2" cy="43.3" r="7" fill="#071329" stroke="#9fd0ff" stroke-width="2"/><circle cx="133" cy="84" r="14" fill="url(#g2)" class="pl"/></g></svg></div>
-  <div class="tags"><span>Robotika</span><span>Kinematika</span><span>K3</span></div>
-  <ul class="check">
-   <li><label><input type="checkbox"> Baca materi</label></li><li><label><input type="checkbox"> Amati model 3D / AR</label></li><li><label><input type="checkbox"> Selesaikan praktikum</label></li><li><label><input type="checkbox"> Kerjakan kuis</label></li>
-  </ul>
-  <div><div class="pr"><span>Progres</span><span class="p">0%</span></div><div class="pbar"><i></i></div></div>
-  <a class="btn pri" href="robot.html" data-visit>Buka modul <span>→</span></a>
+  <div class="top"><span class="no">02 · Modul</span><h3>Robot<br>Pick &amp; Place</h3><p>Gerak sendi lengan robot, urutan program, dan keselamatan kerja.</p><svg class="art" viewBox="0 0 240 150" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#cfe6ff"/><stop offset="1" stop-color="#4f6bff"/></linearGradient><radialGradient id="g2"><stop stop-color="#fff"/><stop offset=".3" stop-color="#7fe0ff"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs><g ><polygon points="49.0,84.0 110.0,119.2 110.0,112.6 49.0,77.4" fill="rgba(59,130,246,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="171.0,84.0 110.0,119.2 110.0,112.6 171.0,77.4" fill="rgba(59,130,246,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="110.0,42.2 171.0,77.4 110.0,112.6 49.0,77.4" fill="rgba(59,130,246,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g><g ><polygon points="113.8,110.4 129.1,119.2 129.1,101.6 113.8,92.8" fill="rgba(139,123,255,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="144.3,110.4 129.1,119.2 129.1,101.6 144.3,92.8" fill="rgba(139,123,255,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="129.1,84.0 144.3,92.8 129.1,101.6 113.8,92.8" fill="rgba(139,123,255,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g><g class="arm"><path d="M110.0 77.4L110.0 48.8" stroke="url(#g1)" stroke-width="16" stroke-linecap="round" /><path d="M110.0 48.8L146.2 43.3" stroke="url(#g1)" stroke-width="12" stroke-linecap="round" /><path d="M146.2 43.3L132.9 79.6" stroke="url(#g1)" stroke-width="9" stroke-linecap="round" /><circle cx="110.0" cy="48.8" r="9" fill="#071329" stroke="#9fd0ff" stroke-width="2"/><circle cx="146.2" cy="43.3" r="7" fill="#071329" stroke="#9fd0ff" stroke-width="2"/><circle cx="133" cy="84" r="14" fill="url(#g2)" class="pl"/></g></svg></div>
+  <div class="tabs" role="tablist" aria-label="Materi Robot Pick &amp; Place">
+   <button role="tab" aria-selected="true" data-t="m">Materi</button><button role="tab" aria-selected="false" data-t="k">Komponen</button><button role="tab" aria-selected="false" data-t="a">Cara kerja</button><button role="tab" aria-selected="false" data-t="p">Kegiatan</button>
+  </div>
+  <div class="tp" data-p="m"><p>Robot pick &amp; place memindahkan benda dari satu titik ke titik lain secara berulang. Lengan bergerak lewat sendi yang sudutnya dihitung dengan inverse kinematics, diatur oleh pengendali, dan dilengkapi pagar serta lampu tumpuk demi keselamatan.</p><h4>Tujuan belajar</h4><ul class="dot"><li>Menyebutkan bagian utama robot lengan.</li><li>Menjelaskan urutan gerak pick &amp; place.</li><li>Menjelaskan fungsi interlock dan pengaman kerja.</li></ul><div class="tags"><span>Robotika</span><span>Kinematika</span><span>PLC</span><span>K3</span></div></div>
+  <div class="tp" data-p="k" hidden><div class="cmp"><div><b>Lengan &amp; sendi</b><span>Menggerakkan ujung lengan ke titik tujuan.</span></div><div><b>Gripper (TCP)</b><span>Ujung lengan yang menjepit benda.</span></div><div><b>Konveyor input</b><span>Membawa benda kerja ke posisi ambil.</span></div><div><b>Tray</b><span>Tempat benda diletakkan.</span></div><div><b>Pengendali (PLC)</b><span>Mengatur urutan gerak dan kondisi aman.</span></div><div><b>Lampu tumpuk</b><span>Menandakan status mesin dari jauh.</span></div><div><b>Pagar pengaman</b><span>Membatasi area kerja robot.</span></div></div></div>
+  <div class="tp" data-p="a" hidden><ol class="stp"><li>Robot berada di posisi awal (home).</li><li>Lengan mendekati benda di konveyor.</li><li>Gripper menutup dan mengambil benda.</li><li>Benda diangkat lalu dipindahkan ke tray.</li><li>Gripper melepas benda, robot kembali ke home.</li></ol></div>
+  <div class="tp" data-p="p" hidden><p>Setelah membaca materi, coba langsung di simulasi:</p><ul class="dot"><li>Jalankan mode otomatis dan ikuti tiap fase.</li><li>Coba kontrol manual dengan menggeser sendi.</li><li>Amati perubahan warna lampu tumpuk.</li><li>Ganti jenis benda kerja dan lihat hasilnya.</li><li>Ganti tema robot lewat panel pengaturan.</li></ul><p class="note">Lanjutkan dengan <a href="#kuis">kuis cepat</a> untuk menguji pemahamanmu.</p></div>
+  <a class="btn pri" href="robot.html" data-visit>Buka simulasi <span>→</span></a>
  </article>
- <article class="panel mod">
-  <div class="top"><span class="no">03</span><h3>Kamera<br>AR</h3><p>Munculkan model 3D di atas meja nyata. Konveyor: kartu QR. Robot: marker Hiro.</p>
-   <svg class="art" viewBox="0 0 240 150" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#cfe6ff"/><stop offset="1" stop-color="#4f6bff"/></linearGradient><radialGradient id="g2"><stop stop-color="#fff"/><stop offset=".3" stop-color="#7fe0ff"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs><g class="fl"><rect x="86" y="6" width="70" height="112" rx="12" fill="rgba(6,16,44,.8)" stroke="#6ea0ff" stroke-opacity=".7"/><g stroke="#38bdf8" stroke-width="2.5" fill="none"><path d="M98 26V18h10M144 26V18h-10M98 94v8h10M144 94v8h-10"/></g><g ><polygon points="96.8,60.0 121.0,74.0 121.0,46.0 96.8,32.0" fill="rgba(56,189,248,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="145.2,60.0 121.0,74.0 121.0,46.0 145.2,32.0" fill="rgba(56,189,248,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="121.0,18.0 145.2,32.0 121.0,46.0 96.8,32.0" fill="rgba(56,189,248,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g><rect x="104" y="96" width="34" height="3" rx="1.5" fill="#7fe0ff" class="pl"/></g></svg></div>
-  <div class="tags"><span>WebAR</span><span>QR</span><span>Hiro</span></div>
-  <ul class="check" style="color:#a9bddb;font-size:13.5px;gap:8px;margin-top:8px"><li>① Unduh kartu/marker dari modul</li><li>② Tekan Scan AR / Kamera AR</li><li>③ Arahkan kamera ke kartunya</li></ul>
+ <article class="panel mod wide">
+  <div class="top"><span class="no">03 · Fitur</span><h3>Kamera AR</h3><p>Munculkan model 3D di atas meja nyata. Konveyor memakai kartu QR, robot memakai marker Hiro.</p><svg class="art" viewBox="0 0 240 150" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#cfe6ff"/><stop offset="1" stop-color="#4f6bff"/></linearGradient><radialGradient id="g2"><stop stop-color="#fff"/><stop offset=".3" stop-color="#7fe0ff"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs><g class="fl"><rect x="86" y="6" width="70" height="112" rx="12" fill="rgba(6,16,44,.8)" stroke="#6ea0ff" stroke-opacity=".7"/><g stroke="#38bdf8" stroke-width="2.5" fill="none"><path d="M98 26V18h10M144 26V18h-10M98 94v8h10M144 94v8h-10"/></g><g ><polygon points="96.8,60.0 121.0,74.0 121.0,46.0 96.8,32.0" fill="rgba(56,189,248,.22)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="145.2,60.0 121.0,74.0 121.0,46.0 145.2,32.0" fill="rgba(56,189,248,.10)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/><polygon points="121.0,18.0 145.2,32.0 121.0,46.0 96.8,32.0" fill="rgba(56,189,248,.55)" stroke="#9fd0ff" stroke-width="1.2" stroke-linejoin="round"/></g><rect x="104" y="96" width="34" height="3" rx="1.5" fill="#7fe0ff" class="pl"/></g></svg></div>
+  <ol class="stp inl"><li>Unduh kartu atau marker di bagian Marker.</li><li>Buka simulasi, tekan <b>Scan AR</b> atau <b>Kamera AR</b>.</li><li>Arahkan kamera ke kartunya dan tahan diam sebentar.</li></ol>
   <a class="btn" href="#marker">Lihat marker <span>→</span></a>
  </article>
 </section>
@@ -293,10 +314,9 @@ body:before{display:none}
 <section class="bento">
  <div class="panel"><h3>Capaian belajarmu</h3>
   <div class="sk" id="sk">
-   <div><span>Membaca materi</span><span>0%</span><span class="pbar"><i></i></span></div>
-   <div><span>Mengamati 3D / AR</span><span>0%</span><span class="pbar"><i></i></span></div>
-   <div><span>Praktikum</span><span>0%</span><span class="pbar"><i></i></span></div>
-   <div><span>Kuis</span><span>0%</span><span class="pbar"><i></i></span></div>
+   <div><span>Simulasi dibuka</span><span>0/2</span><span class="pbar"><i></i></span></div>
+   <div><span>Kuis Konveyor IoT</span><span>0/3</span><span class="pbar"><i></i></span></div>
+   <div><span>Kuis Robot Pick &amp; Place</span><span>0/3</span><span class="pbar"><i></i></span></div>
   </div>
   <button class="btn sm" id="rst" style="margin-top:22px">Atur ulang progres</button>
  </div>
@@ -323,9 +343,9 @@ body:before{display:none}
 <!-- ALUR -->
 <div class="sh"><h2>Alur belajar</h2></div>
 <section class="flow">
- <div class="panel"><h3>Baca materi</h3><p>Pahami fungsi tiap komponen dari tab Materi di dalam modul.</p></div>
+ <div class="panel"><h3>Baca materi</h3><p>Pahami fungsi tiap komponen lewat tab Materi dan Komponen pada kartu modul.</p></div>
  <div class="panel"><h3>Amati 3D / AR</h3><p>Putar model, ketuk komponen untuk melihat detail dan fungsinya.</p></div>
- <div class="panel"><h3>Praktikum</h3><p>Ikuti lembar kerja, jalankan simulasi, dan catat hasilnya.</p></div>
+ <div class="panel"><h3>Praktikum</h3><p>Ikuti tab Kegiatan, jalankan simulasi, lalu catat hasil pengamatanmu.</p></div>
  <div class="panel"><h3>Kuis</h3><p>Jawab kuis cepat di bawah dan lihat penjelasan tiap jawaban.</p></div>
 </section>
 
@@ -335,7 +355,7 @@ body:before{display:none}
  <div class="panel info">
   <span class="chip">Uji pemahaman</span>
   <h3>6 soal, 2 modul</h3>
-  <p>Tiga soal untuk tiap modul. Setiap jawaban langsung disertai penjelasan. Nilai terbaikmu tersimpan di browser ini dan otomatis mencentang langkah kuis.</p>
+  <p>Tiga soal untuk tiap modul. Setiap jawaban langsung disertai penjelasan. Nilai terbaikmu tersimpan di browser ini dan tampil di bagian Capaian.</p>
   <div class="sc"><div><span>Konveyor IoT</span><b id="s-konveyor">Belum dikerjakan</b></div><div><span>Robot Pick &amp; Place</span><b id="s-robot">Belum dikerjakan</b></div></div>
  </div>
  <div class="panel q" id="q" aria-live="polite">
@@ -345,12 +365,22 @@ body:before{display:none}
 </section>
 
 <!-- MARKER -->
-<div class="sh" id="marker"><h2>Marker untuk kamera AR</h2></div>
-<section class="panel marker">
- <div class="mcard"><img id="mk" crossorigin="anonymous" alt="Marker Hiro" src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/data/images/hiro.png"></div>
- <div><h3>Marker Hiro (modul Robot)</h3><ul><li>Cetak, atau tampilkan di layar lain (bukan di layar yang kameranya dipakai).</li><li>Seluruh kotak hitam terlihat, dengan tepi putih di sekelilingnya.</li><li>Cahaya cukup, tanpa pantulan.</li></ul><button class="btn pri" id="dl">Unduh marker PNG ⬇</button></div>
- <div><h3>Cara memakai</h3><ul><li><b>Robot:</b> pakai marker Hiro di samping, tekan <b>Kamera AR</b>. <b>Konveyor:</b> unduh <b>kartu QR</b> dari tombol kartu di dalam modul, lalu tekan <b>Scan AR</b>.</li><li>Buka lewat <b>HTTPS</b> dan izinkan kamera.</li><li>Arahkan kamera ke kartu dan tahan diam sekitar 1 detik, dengan ukuran sekitar seperempat lebar layar.</li></ul><a class="btn" href="#modul">Pilih modul →</a></div>
+<div class="sh" id="marker"><h2>Marker &amp; kartu scan AR</h2></div>
+<section class="markers">
+ <article class="panel mkp">
+  <div class="mcard"><img id="mk" crossorigin="anonymous" alt="Marker Hiro" src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/data/images/hiro.png"></div>
+  <div class="mkb"><span class="chip">Untuk modul Robot</span><h3>Marker Hiro</h3>
+   <ul><li>Buka simulasi robot, tekan <b>Kamera AR</b>, lalu arahkan ke marker.</li><li>Seluruh kotak hitam terlihat, dengan tepi putih di sekelilingnya.</li><li>Cetak, atau tampilkan di layar lain.</li></ul>
+   <button class="btn pri" id="dl">Unduh marker PNG ⬇</button></div>
+ </article>
+ <article class="panel mkp">
+  <div class="mcard"><img alt="Kartu scan AR konveyor ESP32 IoT" src="marker-konveyor.jpg"></div>
+  <div class="mkb"><span class="chip">Untuk modul Konveyor</span><h3>Kartu QR Konveyor</h3>
+   <ul><li>Buka simulasi konveyor, tekan <b>Scan AR</b>, lalu arahkan kamera ke kode QR.</li><li>Seluruh kode QR terlihat jelas dan tidak terpantul.</li><li>Cetak, atau tampilkan di layar lain.</li></ul>
+   <a class="btn pri" href="marker-konveyor.jpg" download="kartu-scan-konveyor.jpg">Unduh kartu QR ⬇</a></div>
+ </article>
 </section>
+<p class="tipbar">Buka lewat <b>HTTPS</b> dan izinkan akses kamera. Tahan kamera diam sekitar satu detik dengan cahaya yang cukup.</p>
 
 <!-- BANTUAN -->
 <div class="sh" id="bantuan"><h2>Bantuan &amp; glosarium</h2></div>
@@ -386,20 +416,24 @@ const $=(s,r=document)=>[...r.querySelectorAll(s)];
 const S={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)};
 const IDS=['konveyor','robot'];
-const state={};
-function load(){IDS.forEach(id=>{const st=S.get('mekalab:'+id)||[false,false,false,false];if(S.get('mekalab:'+id+':visited'))st[1]=true;state[id]=st})}
+const vis=id=>!!S.get('mekalab:'+id+':visited'),sco=id=>S.get('mekalab:'+id+':score');
 function draw(){
- $('.mod[data-id]').forEach(m=>{const st=state[m.dataset.id];$('input',m).forEach((b,i)=>b.checked=!!st[i]);const n=st.filter(Boolean).length;$('.p',m)[0].textContent=n*25+'%';$('.pbar i',m)[0].style.width=n*25+'%'});
- const rows=$('#sk>div');let sum=0;
- for(let i=0;i<4;i++){const v=IDS.filter(id=>state[id][i]).length/IDS.length*100;sum+=v;rows[i].children[1].textContent=Math.round(v)+'%';rows[i].children[2].firstElementChild.style.width=v+'%'}
- document.getElementById('tot').textContent=Math.round(sum/4)+'%';
+ const rows=$('#sk>div');
+ const nv=IDS.filter(vis).length;
+ rows[0].children[1].textContent=nv+'/2';rows[0].children[2].firstElementChild.style.width=nv/2*100+'%';
+ IDS.forEach((id,i)=>{const v=sco(id)||0;rows[i+1].children[1].textContent=(sco(id)==null?0:v)+'/3';rows[i+1].children[2].firstElementChild.style.width=v/3*100+'%'});
+ const done=IDS.filter(vis).length+IDS.filter(id=>(sco(id)||0)>=2).length;
+ document.getElementById('tot').textContent=Math.round(done/4*100)+'%';
 }
-load();
 $('.mod[data-id]').forEach(m=>{const id=m.dataset.id;
- $('input',m).forEach((b,i)=>b.addEventListener('change',()=>{state[id][i]=b.checked;S.set('mekalab:'+id,state[id]);draw()}));
- $('[data-visit]',m)[0].addEventListener('click',()=>{S.set('mekalab:'+id+':visited',true);state[id][1]=true;S.set('mekalab:'+id,state[id])});
+ $('[data-visit]',m)[0].addEventListener('click',()=>{S.set('mekalab:'+id+':visited',true)});
+ const tb=$('[role=tab]',m);
+ tb.forEach((t,i)=>{
+  t.addEventListener('click',()=>{tb.forEach(x=>x.setAttribute('aria-selected',x===t));$('.tp',m).forEach(p=>p.hidden=p.dataset.p!==t.dataset.t)});
+  t.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=tb[(i+(e.key==='ArrowRight'?1:tb.length-1))%tb.length];n.focus();n.click()}});
+ });
 });
-document.getElementById('rst').addEventListener('click',()=>{if(!confirm('Hapus semua progres belajar di perangkat ini?'))return;IDS.forEach(id=>{S.del('mekalab:'+id);S.del('mekalab:'+id+':visited');S.del('mekalab:'+id+':score');state[id]=[false,false,false,false]});draw();showScores();toast('Progres diatur ulang')});
+document.getElementById('rst').addEventListener('click',()=>{if(!confirm('Hapus semua progres belajar di perangkat ini?'))return;IDS.forEach(id=>{S.del('mekalab:'+id);S.del('mekalab:'+id+':visited');S.del('mekalab:'+id+':score')});draw();showScores();toast('Progres diatur ulang')});
 
 /* KUIS */
 const Q=[
@@ -428,7 +462,7 @@ function pick(b){
 }
 function finish(){
  IDS.forEach(id=>{const prev=S.get('mekalab:'+id+':score');if(prev==null||score[id]>prev)S.set('mekalab:'+id+':score',score[id]);
-  if(score[id]>=2){state[id][3]=true;S.set('mekalab:'+id,state[id])}});
+  });
  const t=score.konveyor+score.robot;qb.style.display='none';res.style.display='flex';
  document.getElementById('rs').textContent=t+'/6';
  document.getElementById('rm').textContent=t===6?'Sempurna! Kamu menguasai kedua modul.':t>=4?'Bagus! Ulangi materi yang masih keliru.':'Ayo pelajari lagi modulnya, lalu coba kuis ini kembali.';
